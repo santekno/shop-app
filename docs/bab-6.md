@@ -54,7 +54,7 @@ Every commit in `bab-5..bab-6` passes `go build ./...`, `go vet -tags=integratio
 All recorded in ADR 0007, including the payment rows of the lock-order table.
 
 - **Payments:**
-  - Midtrans Snap, sandbox only: `SB-Mid-*` keys and `MIDTRANS_IS_PRODUCTION=false`, or the API does not start; an empty `MIDTRANS_SERVER_KEY` turns payments off (503 `PAYMENTS_DISABLED`);
+  - Midtrans Snap, sandbox hosts only, and `MIDTRANS_IS_PRODUCTION=false`, or the API does not start; notifications are checked with `MIDTRANS_SIGNATURE_KEY`, or the server key when that is empty; an empty `MIDTRANS_SERVER_KEY` turns payments off (503 `PAYMENTS_DISABLED`);
   - `POST /v1/orders/{id}/pay` has no body; the amount is always the order's `total`;
   - one open payment per order (a partial unique index), reused on every pay call; each payment has its own Midtrans `order_id` (`<order code>-<6 characters>`), so a denied or cancelled payment does not end the order's chance to be paid;
   - the Snap transaction expires one minute before the order's deadline; fewer than two minutes left is 409 `PAYMENT_WINDOW_CLOSED`;
