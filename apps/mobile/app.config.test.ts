@@ -8,12 +8,14 @@ interface BuildEnv {
   EAS_BUILD_PROFILE?: string;
   APP_VARIANT?: string;
   EXPO_PUBLIC_API_URL?: string;
+  EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?: string;
 }
 
 const NAMES = [
   "EAS_BUILD_PROFILE",
   "APP_VARIANT",
   "EXPO_PUBLIC_API_URL",
+  "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID",
 ] as const;
 const saved = Object.fromEntries(
   NAMES.map((name) => [name, process.env[name]]),
@@ -287,5 +289,37 @@ describe("the EAS build profiles (eas.json)", () => {
     });
     expect(build.production?.ios?.simulator).toBeUndefined();
     expect(build.production?.distribution).toBeUndefined();
+  });
+});
+
+describe("the plugins of Bab 15", () => {
+  const hasGoogle = (config: ExpoConfig) =>
+    config.plugins?.some(
+      (plugin) =>
+        Array.isArray(plugin) &&
+        plugin[0] === "@react-native-google-signin/google-signin",
+    );
+
+  it("keeps the refresh token out of Android's backups, with one Face ID text", () => {
+    const config = loadConfig({});
+    const store = pluginOptions(config, "expo-secure-store");
+    const local = pluginOptions(config, "expo-local-authentication");
+    expect(store).toMatchObject({ configureAndroidBackup: true });
+    expect((store as { faceIDPermission: string }).faceIDPermission).toBe(
+      (local as { faceIDPermission: string }).faceIDPermission,
+    );
+  });
+
+  it("adds Google's URL scheme only with an iOS client ID", () => {
+    expect(hasGoogle(loadConfig({}))).toBe(false);
+    const config = loadConfig({
+      EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: "123-abc.apps.googleusercontent.com",
+    });
+    expect(
+      pluginOptions(config, "@react-native-google-signin/google-signin"),
+    ).toEqual({ iosUrlScheme: "com.googleusercontent.apps.123-abc" });
+    expect(() =>
+      loadConfig({ EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: "123-abc" }),
+    ).toThrow(/must end with/);
   });
 });
