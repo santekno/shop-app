@@ -125,10 +125,21 @@ func (r *PostgresRepository) ClaimKey(ctx context.Context, userID string, idem I
 // ReleaseKey frees the claim claimID of a key whose checkout failed, so the
 // same key can be retried once the buyer has fixed the problem. A claim
 // taken over by a newer request is left alone.
+//
+// A deleted account is ErrAccountGone. The deletion may commit while the
+// checkout runs, and then the cart is empty and the address unknown; the
+// true reason is that the account is gone, and the buyer is answered 401.
 func (r *PostgresRepository) ReleaseKey(ctx context.Context, userID, key, claimID string) error {
 	err := r.q.ReleaseIdempotencyKey(ctx, sqlc.ReleaseIdempotencyKeyParams{UserID: userID, Key: key, ClaimID: claimID})
 	if err != nil {
 		return fmt.Errorf("release idempotency key: %w", err)
+	}
+	_, err = r.q.GetUserByID(ctx, userID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrAccountGone
+	}
+	if err != nil {
+		return fmt.Errorf("read idempotency key owner: %w", err)
 	}
 	return nil
 }
