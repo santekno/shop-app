@@ -85,8 +85,8 @@ func TestLoad_MidtransIsProduction(t *testing.T) {
 
 func TestLoad_MidtransKeys(t *testing.T) {
 	const (
-		serverShape = "MIDTRANS_SERVER_KEY: must be a sandbox server key (SB-Mid-server-…): GoShop uses the Midtrans sandbox only"
-		clientShape = "MIDTRANS_CLIENT_KEY: is required with MIDTRANS_SERVER_KEY and must be a sandbox client key (SB-Mid-client-…)"
+		serverShape = "MIDTRANS_SERVER_KEY: must be a server key (Mid-server-… or SB-Mid-server-…) from the Midtrans sandbox dashboard"
+		clientShape = "MIDTRANS_CLIENT_KEY: is required with MIDTRANS_SERVER_KEY and must be a client key (Mid-client-… or SB-Mid-client-…) from the Midtrans sandbox dashboard"
 		serverFirst = "MIDTRANS_SERVER_KEY: is required when MIDTRANS_CLIENT_KEY is set"
 	)
 	tests := []struct {
@@ -94,11 +94,14 @@ func TestLoad_MidtransKeys(t *testing.T) {
 	}{
 		{name: "neither: payments off", server: "", client: ""},
 		{name: "sandbox pair", server: testMidtransServerKey, client: testMidtransClientKey},
-		{name: "production server key", server: "Mid-server-PRODsecret9", client: testMidtransClientKey, wantErr: serverShape},
+		{name: "newer sandbox pair, without SB-", server: "Mid-server-UTnew42", client: "Mid-client-UTnew42"},
+		{name: "one old key, one new", server: testMidtransServerKey, client: "Mid-client-UTnew42"},
+		{name: "not a Midtrans key", server: "some-secret-UT", client: testMidtransClientKey, wantErr: serverShape},
+		{name: "SB- twice", server: "SB-SB-Mid-server-UT", client: testMidtransClientKey, wantErr: serverShape},
 		{name: "server key in the client slot", server: testMidtransClientKey, client: testMidtransClientKey, wantErr: serverShape},
 		{name: "lower-case prefix", server: "sb-mid-server-UNITTESTlower", client: testMidtransClientKey, wantErr: serverShape},
 		{name: "client key missing", server: testMidtransServerKey, client: "", wantErr: clientShape},
-		{name: "production client key", server: testMidtransServerKey, client: "Mid-client-PRODpublic9", wantErr: clientShape},
+		{name: "not a client key", server: testMidtransServerKey, client: "public-UT", wantErr: clientShape},
 		{name: "server key as client key", server: testMidtransServerKey, client: testMidtransServerKey, wantErr: clientShape},
 		{name: "client key without server key", server: "", client: testMidtransClientKey, wantErr: serverFirst},
 	}
@@ -116,6 +119,37 @@ func TestLoad_MidtransKeys(t *testing.T) {
 			testx.AssertError(t, err)
 			testx.AssertContains(t, err.Error(), tt.wantErr)
 			assertNoSecret(t, err, tt.server, tt.client)
+		})
+	}
+}
+
+func TestLoad_MidtransSignatureKey(t *testing.T) {
+	const signature = "a1b2c3-UTsigKEY42"
+	tests := []struct {
+		name, server, client, signature, want, wantErr string
+	}{
+		{name: "set", server: testMidtransServerKey, client: testMidtransClientKey, signature: signature, want: signature},
+		{name: "trimmed", server: testMidtransServerKey, client: testMidtransClientKey, signature: " " + signature + "\n", want: signature},
+		{name: "empty: the server key", server: testMidtransServerKey, client: testMidtransClientKey, want: testMidtransServerKey},
+		{name: "older account: the same value", server: testMidtransServerKey, client: testMidtransClientKey, signature: testMidtransServerKey, want: testMidtransServerKey},
+		{name: "payments off", want: ""},
+		{name: "without a server key", signature: signature, wantErr: "MIDTRANS_SERVER_KEY: is required when MIDTRANS_SIGNATURE_KEY is set"},
+		{name: "the public client key", server: testMidtransServerKey, client: testMidtransClientKey, signature: testMidtransClientKey,
+			wantErr: "MIDTRANS_SIGNATURE_KEY: must be the dashboard's Signature Secret Key, not a client key"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg, err := loadBab6(t, "production", map[string]string{
+				"MIDTRANS_SERVER_KEY": tt.server, "MIDTRANS_CLIENT_KEY": tt.client, "MIDTRANS_SIGNATURE_KEY": tt.signature,
+			})
+			if tt.wantErr == "" {
+				testx.AssertNoError(t, err)
+				testx.AssertEqual(t, cfg.Payment.MidtransSignatureKey, tt.want)
+				return
+			}
+			testx.AssertError(t, err)
+			testx.AssertContains(t, err.Error(), tt.wantErr)
+			assertNoSecret(t, err, tt.server, tt.signature)
 		})
 	}
 }

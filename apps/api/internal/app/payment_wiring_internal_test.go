@@ -56,6 +56,16 @@ func TestPaymentGateway(t *testing.T) {
 		testx.AssertEqual(t, gw.ClientKey(), "SB-Mid-client-test")
 		testx.AssertFalse(t, strings.Contains(logs.String(), "SB-Mid-server-test"), "the server key is never logged")
 	})
+	t.Run("midtrans with a signature key", func(t *testing.T) {
+		logger, logs := jsonLogger()
+		g := PaymentGateway(config.Payment{
+			Provider: config.PaymentMidtrans, MidtransServerKey: "Mid-server-test", MidtransClientKey: "Mid-client-test",
+			MidtransSignatureKey: "signature-secret-ut", Timeout: time.Second,
+		}, logger, nil)
+		testx.AssertTrue(t, g.VerifySignature("GS-1", "200", "1.00", midtrans.Signature("signature-secret-ut", "GS-1", "200", "1.00")))
+		testx.AssertFalse(t, g.VerifySignature("GS-1", "200", "1.00", midtrans.Signature("Mid-server-test", "GS-1", "200", "1.00")))
+		testx.AssertFalse(t, strings.Contains(logs.String(), "signature-secret-ut"), "the signature key is never logged")
+	})
 }
 
 func TestReconcilePayments(t *testing.T) {
