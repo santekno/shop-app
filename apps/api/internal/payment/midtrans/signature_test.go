@@ -81,3 +81,16 @@ func TestClient_VerifySignature_UsesItsServerKey(t *testing.T) {
 	testx.AssertFalse(t, other.VerifySignature("GS-9", "200", "50000.00", sig), "another merchant's key verifies")
 	testx.AssertFalse(t, c.VerifySignature("GS-9", "200", "50000.00", Signature("SB-Mid-server-another", "GS-9", "200", "50000.00")))
 }
+
+// Since 28 October 2026 notifications are signed with the Signature Secret
+// Key; the server key then verifies nothing.
+func TestClient_VerifySignature_UsesTheSignatureKey(t *testing.T) {
+	const signatureKey = "signature-secret-ut"
+	c := New(testServerKey, testClientKey, 0, WithSignatureKey(signatureKey))
+	testx.AssertTrue(t, c.VerifySignature("GS-9", "200", "50000.00", Signature(signatureKey, "GS-9", "200", "50000.00")))
+	testx.AssertFalse(t, c.VerifySignature("GS-9", "200", "50000.00", Signature(testServerKey, "GS-9", "200", "50000.00")), "the server key still signs")
+
+	empty := New(testServerKey, testClientKey, 0, WithSignatureKey(""))
+	testx.AssertTrue(t, empty.VerifySignature("GS-9", "200", "50000.00", Signature(testServerKey, "GS-9", "200", "50000.00")), "empty means the server key")
+	testx.AssertFalse(t, empty.VerifySignature("GS-9", "200", "50000.00", Signature("", "GS-9", "200", "50000.00")), "never an empty key")
+}
