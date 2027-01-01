@@ -227,3 +227,27 @@ func TestStatus_SlowUpstreamTimesOut(t *testing.T) {
 	testx.AssertTrue(t, errors.Is(err, payment.ErrGatewayUnavailable), "err %v", err)
 	testx.AssertTrue(t, elapsed < 2*time.Second, "took %s, the timeout is 100ms", elapsed)
 }
+
+// Midtrans does not say which of the merchant's secrets signs a status
+// answer: both are accepted, a third is not.
+func TestStatus_AcceptsEitherMerchantSecret(t *testing.T) {
+	const signatureKey, orderID = "signature-secret-ut", "GS-1-ABC"
+	for _, tt := range []struct {
+		name, key string
+		ok        bool
+	}{
+		{name: "signature key", key: signatureKey, ok: true},
+		{name: "server key", key: testServerKey, ok: true},
+		{name: "another key", key: "someone-else"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			srv, _ := statusServer(t, http.StatusOK, statusBody(tt.key, orderID, "200"))
+			_, err := newTestClient(srv.URL, srv.URL, WithSignatureKey(signatureKey)).Status(context.Background(), orderID)
+			if tt.ok {
+				testx.AssertNoError(t, err)
+				return
+			}
+			testx.AssertTrue(t, errors.Is(err, payment.ErrGatewayUnavailable), "err %v", err)
+		})
+	}
+}
