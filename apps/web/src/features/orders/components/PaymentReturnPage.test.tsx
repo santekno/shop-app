@@ -79,4 +79,18 @@ describe("PaymentReturnPage", () => {
     ).toBe("/pesanan");
     expect(router.lastAction).toBe("start");
   });
+
+  it("offers the mobile app, with the order id only, when there is one", () => {
+    mount("order_id=GS-1%26x-K3D9QX&transaction_status=settlement");
+    expect(
+      screen
+        .getByRole("link", { name: "Buka di aplikasi" })
+        .getAttribute("href"),
+    ).toBe("goshop://pembayaran/selesai?order_id=GS-1%26x-K3D9QX");
+  });
+
+  it("offers nothing without an order id", () => {
+    mount("");
+    expect(screen.queryByRole("link", { name: "Buka di aplikasi" })).toBeNull();
+  });
 });
