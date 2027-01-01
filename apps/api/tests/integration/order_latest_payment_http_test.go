@@ -23,6 +23,14 @@ func (sh *shop) latestPaymentRow(t *testing.T, paymentID string) latestPaymentOu
 	return p
 }
 
+// sameStoredTime reports whether a and b are the same moment to the
+// microsecond, which is all PostgreSQL keeps. The answer to POST …/pay is
+// built before the payment is read back, so on Linux, whose clock counts
+// nanoseconds, its times have digits the stored row has lost.
+func sameStoredTime(a, b time.Time) bool {
+	return a.Truncate(time.Microsecond).Equal(b.Truncate(time.Microsecond))
+}
+
 // assertLatestPayment fails unless got is the payment want, to the
 // microsecond PostgreSQL keeps.
 func assertLatestPayment(t *testing.T, got *latestPaymentOut, want latestPaymentOut, what string) {
@@ -30,8 +38,7 @@ func assertLatestPayment(t *testing.T, got *latestPaymentOut, want latestPayment
 	if got == nil {
 		t.Fatalf("%s: latest_payment is null, want %+v", what, want)
 	}
-	same := func(a, b time.Time) bool { return a.Truncate(time.Microsecond).Equal(b.Truncate(time.Microsecond)) }
-	if got.Status != want.Status || !same(got.ExpiresAt, want.ExpiresAt) || !same(got.UpdatedAt, want.UpdatedAt) {
+	if got.Status != want.Status || !sameStoredTime(got.ExpiresAt, want.ExpiresAt) || !sameStoredTime(got.UpdatedAt, want.UpdatedAt) {
 		t.Errorf("%s: latest_payment %+v, want %+v", what, *got, want)
 	}
 }
@@ -88,7 +95,7 @@ func TestOrderLatestPayment_FollowsTheNewestPayment(t *testing.T) {
 		t.Fatalf("payment %s after pay, want pending", pending.Status)
 	}
 	assertLatestPayment(t, get("GET after paying").LatestPayment, pending, "after paying")
-	if got := get("GET after paying").LatestPayment; got != nil && !got.ExpiresAt.Equal(first.ExpiresAt) {
+	if got := get("GET after paying").LatestPayment; got != nil && !sameStoredTime(got.ExpiresAt, first.ExpiresAt) {
 		t.Errorf("latest_payment.expires_at %s, want the payment session's %s", got.ExpiresAt, first.ExpiresAt)
 	}
 
