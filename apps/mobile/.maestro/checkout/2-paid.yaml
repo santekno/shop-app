@@ -1,0 +1,33 @@
+# Part two: the app was left open on the payment screen, and the order has
+# been paid meanwhile. The screen finds out by asking, without a touch.
+appId: com.santekno.goshop
+name: Checkout, the payment arrives and the order can be bought again
+tags: [bab-15, checkout]
+---
+- extendedWaitUntil:
+    visible: "Pembayaran diterima\\. Terima kasih!"
+    timeout: 60000
+- tapOn: "Lihat pesanan"
+- extendedWaitUntil:
+    visible: "Dibayar.*"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Beli lagi"
+- tapOn: "Beli lagi"
+- extendedWaitUntil:
+    visible: "Lanjut ke checkout"
+    timeout: 15000
+# The session outlives the app: closed and opened, still logged in.
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Akun, tab, 4 of 4"
+    timeout: 30000
+- tapOn: "Akun, tab, 4 of 4"
+- extendedWaitUntil:
+    visible: "Keluar"
+    timeout: 20000
+- tapOn: "Keluar"
+- extendedWaitUntil:
+    visible: "Masuk untuk melihat pesanan dan alamat Anda\\."
+    timeout: 15000
