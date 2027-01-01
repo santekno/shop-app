@@ -14,21 +14,15 @@ import { apiError, deferred, fakeApi, json } from "@/test/fake-api";
 import { product, productPage } from "@/test/fixtures";
 import { scrollView } from "@/test/list";
 import { renderWithProviders } from "@/test/render";
-import { getAccessToken } from "../auth-seam";
+import { signIn, signOut } from "@/test/session";
 import { WishlistScreenView } from "./WishlistScreenView";
-
-jest.mock("../auth-seam", () => ({ getAccessToken: jest.fn(() => null) }));
-
-const signIn = () => {
-  jest.mocked(getAccessToken).mockReturnValue("t");
-};
 
 beforeEach(() => {
   jest.spyOn(router, "push").mockImplementation(() => undefined);
 });
 
-afterEach(() => {
-  jest.mocked(getAccessToken).mockReturnValue(null);
+afterEach(async () => {
+  await signOut();
   jest.restoreAllMocks();
   onlineManager.setOnline(true);
 });
@@ -42,17 +36,22 @@ const pagesAsked = () =>
     .map((request) => request.url.searchParams.get("cursor"));
 
 describe("WishlistScreenView", () => {
-  it("signed out: asks to sign in and calls no API", async () => {
+  it("signed out: asks to sign in, leads there, and calls no API", async () => {
     await renderWithProviders(<WishlistScreenView />);
 
     expect(
-      screen.getByText("Masuk dulu untuk menyimpan wishlist."),
+      screen.getByText("Masuk dulu untuk menyimpan wishlist"),
     ).toBeTruthy();
+    await userEvent.press(screen.getByRole("button", { name: "Masuk" }));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/masuk",
+      params: { kembali: "/wishlist" },
+    });
     expect(fakeApi.requests()).toHaveLength(0);
   });
 
   it("shows a loading state until the first page arrives", async () => {
-    signIn();
+    await signIn();
     const answer = deferred();
     fakeApi.on("GET", "/v1/me/wishlist", answer.handler);
     await renderWithProviders(<WishlistScreenView />);
@@ -67,7 +66,7 @@ describe("WishlistScreenView", () => {
   });
 
   it("lists the saved products, newest first, and opens one on tap", async () => {
-    signIn();
+    await signIn();
     fakeApi.on("GET", "/v1/me/wishlist", () =>
       json(productPage([product("Kaos Polos"), product("Celana Chino")])),
     );
@@ -88,7 +87,7 @@ describe("WishlistScreenView", () => {
   });
 
   it("says how to save something when the list is empty", async () => {
-    signIn();
+    await signIn();
     fakeApi.on("GET", "/v1/me/wishlist", () => json(productPage([])));
     await renderWithProviders(<WishlistScreenView />);
 
@@ -100,7 +99,7 @@ describe("WishlistScreenView", () => {
   });
 
   it("failed: shows the error and retries on 'Coba lagi'", async () => {
-    signIn();
+    await signIn();
     fakeApi.once("GET", "/v1/me/wishlist", () =>
       apiError(500, "INTERNAL_ERROR", "req-77"),
     );
@@ -120,7 +119,7 @@ describe("WishlistScreenView", () => {
   });
 
   it("offline at the first load: says it loads when the connection returns", async () => {
-    signIn();
+    await signIn();
     onlineManager.setOnline(false);
     fakeApi.on("GET", "/v1/me/wishlist", () =>
       json(productPage([product("Kaos Polos")])),
@@ -132,14 +131,14 @@ describe("WishlistScreenView", () => {
         "Tidak ada koneksi internet. Wishlist dimuat begitu koneksi kembali.",
       ),
     ).toBeTruthy();
-    expect(fakeApi.requests()).toHaveLength(0);
+    expect(fakeApi.requests("GET")).toHaveLength(0);
 
     onlineManager.setOnline(true);
     expect(await screen.findByText("Kaos Polos")).toBeTruthy();
   });
 
   it("near the end of the list, loads the next page with the cursor", async () => {
-    signIn();
+    await signIn();
     fakeApi.on("GET", "/v1/me/wishlist", ({ url }) =>
       url.searchParams.get("cursor") === "c2"
         ? json(productPage([product("Topi")], null))
@@ -155,7 +154,7 @@ describe("WishlistScreenView", () => {
   });
 
   it("at the end of the last page, asks for nothing more", async () => {
-    signIn();
+    await signIn();
     fakeApi.on("GET", "/v1/me/wishlist", () =>
       json(productPage([product("Kaos Polos")], null)),
     );

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, jest } from "@jest/globals";
+import { afterEach, describe, expect, it } from "@jest/globals";
 import { Text } from "react-native";
 import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
 
@@ -6,18 +6,16 @@ import { dismissNotice, useNotice } from "@/lib/notice";
 import { fakeApi, json } from "@/test/fake-api";
 import { product, productPage } from "@/test/fixtures";
 import { renderWithProviders } from "@/test/render";
-import { getAccessToken } from "../auth-seam";
+import { signIn, signOut } from "@/test/session";
 import { WishlistButton } from "./WishlistButton";
-
-jest.mock("../auth-seam", () => ({ getAccessToken: jest.fn(() => null) }));
 
 function NoticeProbe() {
   const notice = useNotice();
   return notice === null ? null : <Text>{notice.message}</Text>;
 }
 
-afterEach(() => {
-  jest.mocked(getAccessToken).mockReturnValue(null);
+afterEach(async () => {
+  await signOut();
   dismissNotice();
 });
 
@@ -58,7 +56,7 @@ describe("WishlistButton, signed out", () => {
 
 describe("WishlistButton, signed in", () => {
   it("is selected and offers removal when the product is saved", async () => {
-    jest.mocked(getAccessToken).mockReturnValue("t");
+    await signIn();
     fakeApi.on("GET", "/v1/me/wishlist", () =>
       json(productPage([product("Kaos Polos")])),
     );
@@ -76,7 +74,7 @@ describe("WishlistButton, signed in", () => {
   });
 
   it("a tap saves the product and the label turns around", async () => {
-    jest.mocked(getAccessToken).mockReturnValue("t");
+    await signIn();
     let saved: string[] = [];
     fakeApi.on("GET", "/v1/me/wishlist", () =>
       json(productPage(saved.map((n) => product(n)))),

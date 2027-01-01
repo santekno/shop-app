@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { useCallback } from "react";
 
+import { useSession } from "@/features/auth/session";
 import { announce } from "@/lib/announce";
 import { showNotice } from "@/lib/notice";
 import { queryKeys } from "@/lib/query-keys";
@@ -20,12 +21,9 @@ import { getAccessToken } from "../auth-seam";
 import { SIGN_IN_MESSAGE, wishlistErrorMessage } from "../messages";
 import { toggleMutationOptions } from "./toggle-options";
 
-/**
- * Whether anybody is signed in, as far as the wishlist is concerned. Read
- * from the seam on each render; Bab 15 turns the seam into a store that
- * re-renders on sign-in, and nothing here changes.
- */
-export const isSignedIn = (): boolean => getAccessToken() !== null;
+/** Whether anybody is signed in; the component re-renders when it changes. */
+export const useIsSignedIn = (): boolean =>
+  useSession((state) => state.status === "authenticated");
 
 /**
  * The saved slugs, newest first: GET /v1/me/wishlist paged through once and
@@ -63,7 +61,7 @@ export const useIsWishlisted = (slug: string): boolean => {
     (slugs: readonly string[]) => slugs.includes(slug),
     [slug],
   );
-  const { data } = useQuery({ ...wishlistIdsQuery(isSignedIn()), select });
+  const { data } = useQuery({ ...wishlistIdsQuery(useIsSignedIn()), select });
   return data ?? false;
 };
 
@@ -90,7 +88,7 @@ export const useToggleWishlist = () => {
 
   return useCallback(
     (slug: string, currentlySaved: boolean) => {
-      if (!isSignedIn()) {
+      if (getAccessToken() === null) {
         showNotice(SIGN_IN_MESSAGE);
         return;
       }
