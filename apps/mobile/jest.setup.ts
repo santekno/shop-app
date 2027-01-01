@@ -29,6 +29,10 @@ jest.mock("expo-network", () => jest.requireActual("./src/test/expo-network"));
 // - expo-image: a host view that keeps its props, and a prefetch spy.
 // - AsyncStorage: the package's own in-memory mock (cleared after each test).
 // - Gesture Handler: its own Jest setup (the root view and the touchables).
+//
+// And Bab 15's: the Keychain/Keystore as a Map, the biometric prompt and
+// the payment WebView as stubs the test answers for, and randomUUID from
+// Node.
 jest.mock("react-native-reanimated", () =>
   jest.requireActual("./src/test/mocks/reanimated"),
 );
@@ -43,6 +47,22 @@ jest.mock("@react-native-async-storage/async-storage", () =>
     "@react-native-async-storage/async-storage/jest/async-storage-mock",
   ),
 );
+
+jest.mock("expo-secure-store", () =>
+  jest.requireActual("./src/test/mocks/secure-store"),
+);
+jest.mock("expo-local-authentication", () =>
+  jest.requireActual("./src/test/mocks/local-authentication"),
+);
+jest.mock("react-native-webview", () =>
+  jest.requireActual("./src/test/mocks/webview"),
+);
+jest.mock("expo-crypto", () => ({
+  randomUUID: () =>
+    jest
+      .requireActual<typeof import("node:crypto")>("node:crypto")
+      .randomUUID(),
+}));
 
 // A request no handler answered fails the test that sent it, even when the
 // code under test caught the network error and showed a message: that is
