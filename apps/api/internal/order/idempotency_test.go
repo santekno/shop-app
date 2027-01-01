@@ -14,7 +14,9 @@ import (
 	"github.com/santekno/sdk/testx"
 	"github.com/santekno/sdk/uuidx"
 
+	"github.com/santekno/shop-app/apps/api/internal/cart"
 	"github.com/santekno/shop-app/apps/api/internal/httpapi"
+	"github.com/santekno/shop-app/apps/api/internal/shipping"
 )
 
 var testHash = bytes.Repeat([]byte{7}, 32)
@@ -103,7 +105,8 @@ func TestPostgresRepository_ClaimKey(t *testing.T) {
 }
 
 func TestPostgresRepository_ReleaseKey(t *testing.T) {
-	db := newFakeSQL()
+	userRow := rows(buyerID, "budi@example.com", nil, "Budi", nil, "buyer", testTime, testTime, testTime)
+	db := newFakeSQL().on("GetUserByID", userRow)
 	testx.AssertNoError(t, NewPostgresRepository(db.open(t)).ReleaseKey(context.Background(), buyerID, "key-1", "claim-1"))
 	c, _ := db.call("ReleaseIdempotencyKey")
 	assertArgs(t, c.args, []driver.Value{buyerID, "key-1", "claim-1"}, "only this request's claim is freed")
@@ -111,6 +114,41 @@ func TestPostgresRepository_ReleaseKey(t *testing.T) {
 
 	err := NewPostgresRepository(newFakeSQL().on("ReleaseIdempotencyKey", failWith(errBoom)).open(t)).ReleaseKey(context.Background(), buyerID, "k", "c")
 	testx.AssertEqual(t, err.Error(), "release idempotency key: boom")
+
+	// The account was deleted while the checkout ran.
+	err = NewPostgresRepository(newFakeSQL().open(t)).ReleaseKey(context.Background(), buyerID, "k", "c")
+	testx.AssertTrue(t, errors.Is(err, ErrAccountGone), "err = %v", err)
+
+	err = NewPostgresRepository(newFakeSQL().on("GetUserByID", failWith(errBoom)).open(t)).ReleaseKey(context.Background(), buyerID, "k", "c")
+	testx.AssertEqual(t, err.Error(), "read idempotency key owner: boom")
+	testx.AssertFalse(t, errors.Is(err, ErrAccountGone), "a database failure is not a deleted account")
+}
+
+// The account is deleted between the claim and the reads of the cart and
+// the address: the buyer is told the account is gone (401), not that the
+// cart is empty (409) or the address unknown (400).
+func TestService_CheckoutOfAnAccountDeletedMeanwhile(t *testing.T) {
+	tests := []struct {
+		name  string
+		lines []cart.Line
+		in    CheckoutInput
+		cause error
+	}{
+		{name: "the cart is gone", in: checkoutIn(), cause: ErrCartEmpty},
+		{name: "the address is gone", lines: []cart.Line{line(v1, 2, 60000, 5)},
+			in: CheckoutInput{AddressID: v1, Courier: shipping.CourierJNE, Service: "REG"}, cause: ErrUnknownAddress},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			env := newServiceEnv(tt.lines...)
+			env.repo.claim, env.repo.releaseErr = claimResult{claimed: true}, ErrAccountGone
+			_, err := env.svc.Checkout(context.Background(), buyerID, Idempotency{Key: "k"}, tt.in)
+			testx.AssertTrue(t, errors.Is(err, tt.cause), "the cause is kept for the log: %v", err)
+			rec := httptest.NewRecorder()
+			httpapi.Error(rec, httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/v1/checkout", nil), toHTTPError(err))
+			assertError(t, rec, http.StatusUnauthorized, httpapi.CodeUnauthorized)
+		})
+	}
 }
 
 func TestPostgresRepository_DeleteExpiredKeys(t *testing.T) {

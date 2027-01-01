@@ -1213,7 +1213,7 @@ export interface paths {
          * @description Called by Midtrans (Settings → Configuration → Payment Notification
          *     URL), not by clients. No GoShop token: the notification's
          *     `signature_key` (SHA-512 of `order_id`, `status_code`,
-         *     `gross_amount` and the server key) is its authentication, compared
+         *     `gross_amount` and the Signature Secret Key) is its authentication, compared
          *     in constant time. The body is only a hint: GoShop then asks
          *     Midtrans' status API for the transaction's current status and acts
          *     on that answer, so a replayed, late or out-of-order notification
@@ -2238,7 +2238,7 @@ export interface components {
             status_code: string;
             /** @example 117000.00 */
             gross_amount: string;
-            /** @description Lower-case hex SHA-512 of order_id + status_code + gross_amount + server key. */
+            /** @description Lower-case hex SHA-512 of order_id + status_code + gross_amount + the Signature Secret Key. */
             signature_key: string;
         } & {
             [key: string]: unknown;
@@ -2949,7 +2949,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description The notification's `signature_key` is not Midtrans' signature with this server's key (`INVALID_SIGNATURE`). Nothing is read or changed. */
+        /** @description The notification's `signature_key` is not Midtrans' signature with this server's signature key (`INVALID_SIGNATURE`). Nothing is read or changed. */
         InvalidSignature: {
             headers: {
                 [name: string]: unknown;

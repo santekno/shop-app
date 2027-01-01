@@ -168,7 +168,7 @@ var requiredEnv = map[string]string{ //nolint:gosec // test values, not credenti
 func setEnv(t *testing.T, vars map[string]string) {
 	t.Helper()
 	names := []string{"PORT", "DATABASE_URL", "JWT_SECRET", "REDIS_URL", "GOOGLE_CLIENT_ID", "BITESHIP_API_KEY",
-		"MIDTRANS_SERVER_KEY", "MIDTRANS_CLIENT_KEY", "MIDTRANS_IS_PRODUCTION", "S3_ENDPOINT", "SMTP_HOST",
+		"MIDTRANS_SERVER_KEY", "MIDTRANS_SIGNATURE_KEY", "MIDTRANS_CLIENT_KEY", "MIDTRANS_IS_PRODUCTION", "S3_ENDPOINT", "SMTP_HOST",
 		"TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"}
 	for _, kv := range os.Environ() {
 		if name, _, _ := strings.Cut(kv, "="); strings.HasPrefix(name, "APP_") {
