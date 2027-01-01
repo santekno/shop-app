@@ -1,12 +1,11 @@
 import { useId, useRef } from "react";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { formatRupiah } from "@goshop/shared";
+import { cartLineErrorMessage, formatRupiah } from "@goshop/shared";
 import type { CartLine } from "@goshop/shared";
 import { Badge } from "@/components/ui/Badge.tsx";
 import { Button } from "@/components/ui/Button.tsx";
 import { productPath } from "@/features/product/paths.ts";
-import { cartLineErrorMessage } from "../cart-errors.ts";
 import {
   LINE_MAX_QUANTITY,
   useChangeCartLine,

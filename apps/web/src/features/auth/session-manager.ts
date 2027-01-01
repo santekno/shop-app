@@ -4,9 +4,9 @@ import {
   webLogin,
   webLogout,
   webRefresh,
+  withAccessToken,
 } from "@goshop/shared";
 import type { ApiClient, LoginRequest, WebSession } from "@goshop/shared";
-import { withAccessToken } from "./auth-client.ts";
 import { withSessionLock } from "./refresh-lock.ts";
 import type { Session } from "./session-context.ts";
 

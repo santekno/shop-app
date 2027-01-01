@@ -1,6 +1,6 @@
-import type { OrderLatestPayment, OrderStatus } from "@goshop/shared";
+import type { OrderLatestPayment, OrderStatus } from "../api/types.ts";
 import { describe, expect, it } from "vitest";
-import { latestPayment, order } from "@/test/checkout-fixtures.ts";
+import { latestPayment, order } from "../test/fixtures.ts";
 import {
   ORDER_STATUS_LABEL,
   canStartPayment,

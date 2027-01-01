@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { focusManager } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
+import { POLL_LIMIT_MS } from "@goshop/shared";
 import type { Order } from "@goshop/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setNavigationState } from "@/lib/navigation-state.ts";
@@ -21,7 +22,6 @@ import {
 } from "@/test/fake-api.ts";
 import { createTestQueryClient, renderWithProviders } from "@/test/render.tsx";
 import { stubLocation } from "@/test/window-location.ts";
-import { POLL_LIMIT_MS } from "../payment-polling.ts";
 import { PaymentPage } from "./PaymentPage.tsx";
 
 vi.mock("@/lib/api.ts", () => import("@/test/fake-api.ts"));

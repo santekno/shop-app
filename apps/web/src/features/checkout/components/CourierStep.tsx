@@ -1,11 +1,14 @@
 import { useId } from "react";
-import { formatRupiah, isApiError } from "@goshop/shared";
-import type { ShippingQuote } from "@goshop/shared";
+import {
+  checkoutErrorMessage,
+  formatEtd,
+  formatRupiah,
+  isApiError,
+  sameService,
+} from "@goshop/shared";
+import type { ShippingChoice, ShippingQuote } from "@goshop/shared";
 import { Button } from "@/components/ui/Button.tsx";
 import { EmptyState, LoadingState } from "@/components/ui/StatusMessage.tsx";
-import { checkoutErrorMessage } from "../checkout-errors.ts";
-import { formatEtd, sameService } from "../shipping.ts";
-import type { ShippingChoice } from "../shipping.ts";
 
 interface CourierStepProps {
   /** Whether an address is chosen; the quotes need one. */

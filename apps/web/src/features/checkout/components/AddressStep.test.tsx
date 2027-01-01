@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { UserEvent } from "@testing-library/user-event";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { chosenAddressId } from "@goshop/shared";
 import type { Address } from "@goshop/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useSession } from "@/features/auth/session-context.ts";
@@ -20,7 +21,6 @@ import {
   validationResponse,
 } from "@/test/fake-api.ts";
 import { renderWithProviders } from "@/test/render.tsx";
-import { chosenAddressId } from "../shipping.ts";
 import { addressesQuery } from "../api/queries.ts";
 import { AddressStep } from "./AddressStep.tsx";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { apiError } from "@/test/checkout-fixtures.ts";
-import { rupiah } from "@/test/fake-api.ts";
+import { apiError } from "../test/fixtures.ts";
+import { rupiah } from "../test/fixtures.ts";
 import {
   checkoutErrorMessage,
   voucherErrorMessage,

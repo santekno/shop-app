@@ -1,4 +1,4 @@
-import type { Order, OrderStatus } from "@goshop/shared";
+import type { Order, OrderStatus } from "../api/types.ts";
 
 /** Each order status as a buyer reads it (the life cycle of ADR 0006). */
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {

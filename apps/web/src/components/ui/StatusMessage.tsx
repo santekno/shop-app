@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { errorMessage, errorRequestId } from "@/lib/error-message.ts";
+import { errorMessage, errorRequestId } from "@goshop/shared";
 import { Button } from "./Button.tsx";
 
 /**

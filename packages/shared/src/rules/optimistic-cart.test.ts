@@ -1,7 +1,7 @@
-import { EMPTY_CART } from "@goshop/shared";
-import type { Money } from "@goshop/shared";
+import { EMPTY_CART } from "../api/cart.ts";
+import type { Money } from "../api/types.ts";
 import { describe, expect, it } from "vitest";
-import { cartLine, cartOf } from "@/test/fake-api.ts";
+import { cartLine, cartOf } from "../test/fixtures.ts";
 import { withAddedItem, withLineQuantity } from "./optimistic-cart.ts";
 
 const price = (amount: number): Money => ({ amount, currency: "IDR" });

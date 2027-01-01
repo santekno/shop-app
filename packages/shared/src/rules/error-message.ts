@@ -1,12 +1,9 @@
-// What a failed request means to the buyer, in Indonesian. The same
-// sentences as the storefront (apps/web/src/lib/error-message.ts), so a
-// buyer reads the same thing on the website and in the app.
-import { isApiError } from "@goshop/shared";
+import { isApiError } from "../api/errors.ts";
 
 /**
- * A short sentence for an error the buyer can do something about. The
- * API's own `message` is English and meant for developers, so the text is
- * picked from the error code instead.
+ * A short Indonesian sentence for an error the user can do something about.
+ * The API's own `message` is English and meant for developers, so the UI
+ * picks its text from the error code instead.
  */
 export const errorMessage = (error: unknown): string => {
   if (isApiError(error, "NETWORK_ERROR")) {

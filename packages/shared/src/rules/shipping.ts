@@ -1,4 +1,4 @@
-import type { Address, ShippingQuote } from "@goshop/shared";
+import type { Address, ShippingQuote } from "../api/types.ts";
 
 /**
  * The courier service the buyer picked, and for which address: a quote

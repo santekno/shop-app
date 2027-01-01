@@ -1,5 +1,5 @@
-import { isApiError } from "@goshop/shared";
-import { errorMessage } from "@/lib/error-message.ts";
+import { isApiError } from "../api/errors.ts";
+import { errorMessage } from "./error-message.ts";
 
 /** An Indonesian sentence for a payment that could not be started. */
 export const payErrorMessage = (error: unknown): string => {

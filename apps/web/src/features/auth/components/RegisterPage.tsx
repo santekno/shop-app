@@ -3,9 +3,10 @@ import { useForm } from "react-hook-form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  authErrorMessage,
+  isApiError,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
-  isApiError,
   registerSchema,
 } from "@goshop/shared";
 import type { RegisterRequest } from "@goshop/shared";
@@ -13,7 +14,6 @@ import { Card } from "@/components/ui/Card.tsx";
 import { FormAlert } from "@/components/ui/FormAlert.tsx";
 import { TextField } from "@/components/ui/TextField.tsx";
 import { setApiFieldErrors } from "@/lib/api-form-errors.ts";
-import { authErrorMessage } from "../auth-errors.ts";
 import { useRegister } from "../hooks/useRegister.ts";
 import { setNavigationState } from "@/lib/navigation-state.ts";
 import { registeredState } from "../navigation-state.ts";

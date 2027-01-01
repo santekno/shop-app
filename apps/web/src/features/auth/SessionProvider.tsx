@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import { createAuthClient } from "@goshop/shared";
 import type { ApiClient } from "@goshop/shared";
 import { api } from "@/lib/api.ts";
-import { createAuthClient } from "./auth-client.ts";
 import { SessionContext } from "./session-context.ts";
 import type {
   Session,

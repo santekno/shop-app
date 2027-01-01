@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  ApiError,
-  EMPTY_CART,
   addCartItem,
   addToCartEvent,
+  ApiError,
+  EMPTY_CART,
   isApiError,
+  withAddedItem,
 } from "@goshop/shared";
 import type { CartItemAdd, Money } from "@goshop/shared";
 import { track } from "@/lib/analytics.ts";
@@ -12,7 +13,6 @@ import { useSession } from "@/features/auth/session-context.ts";
 import { api } from "@/lib/api.ts";
 import { cartKeys, cartQuery, userCartQuery } from "../api/queries.ts";
 import { getCartToken, useCartStore } from "../cart-store.ts";
-import { withAddedItem } from "../optimistic-cart.ts";
 
 /** What `mutate` takes: the request body, plus the price for the guess. */
 export interface AddToCartVariables {

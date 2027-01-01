@@ -1,12 +1,11 @@
 import { AlertTriangle, CheckCircle2, Clock, XCircle } from "lucide-react";
-import type { Order } from "@goshop/shared";
-import { formatDateTime } from "../format.ts";
 import {
   paymentAttempt,
   paymentEndedUnpaid,
   paymentOutcome,
-} from "../order-status.ts";
-import type { PaymentAttempt } from "../order-status.ts";
+} from "@goshop/shared";
+import type { Order, PaymentAttempt } from "@goshop/shared";
+import { formatDateTime } from "../format.ts";
 
 /**
  * The sentence for an order that still waits, by what became of the last

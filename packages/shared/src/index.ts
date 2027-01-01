@@ -45,7 +45,10 @@ export type { EndpointOptions } from "./api/catalog.ts";
 
 export {
   WEB_CLIENT_HEADERS,
+  googleLogin,
   login,
+  logout,
+  refreshTokens,
   register,
   webLogin,
   webLogout,
@@ -63,6 +66,49 @@ export {
   registerSchema,
 } from "./schemas/auth.ts";
 export type { LoginInput, RegisterInput } from "./schemas/auth.ts";
+
+export {
+  createAuthClient,
+  withAccessToken,
+  withBearer,
+} from "./api/auth-client.ts";
+export type { TokenSource } from "./api/auth-client.ts";
+
+// Rules and sentences both buyer apps (web and mobile) follow (Bab 15):
+// what an order's status means, when it may be paid, what an error says.
+export { errorMessage, errorRequestId } from "./rules/error-message.ts";
+export { apiFieldErrors, fieldMessage } from "./rules/field-messages.ts";
+export { authErrorMessage } from "./rules/auth-errors.ts";
+export { cartErrorMessage, cartLineErrorMessage } from "./rules/cart-errors.ts";
+export { withAddedItem, withLineQuantity } from "./rules/optimistic-cart.ts";
+export {
+  checkoutErrorMessage,
+  voucherErrorMessage,
+} from "./rules/checkout-errors.ts";
+export {
+  chosenAddressId,
+  formatEtd,
+  sameService,
+  validShippingChoice,
+} from "./rules/shipping.ts";
+export type { ShippingChoice } from "./rules/shipping.ts";
+export {
+  ORDER_STATUS_LABEL,
+  canStartPayment,
+  orderStatusText,
+  payButtonText,
+  paymentAttempt,
+  paymentEndedUnpaid,
+  paymentOutcome,
+} from "./rules/order-status.ts";
+export type { PaymentAttempt, PaymentOutcome } from "./rules/order-status.ts";
+export { payErrorMessage } from "./rules/payment-errors.ts";
+export {
+  POLL_DELAYS_MS,
+  POLL_LIMIT_MS,
+  pollDelay,
+} from "./rules/payment-polling.ts";
+export { isMidtransUrl } from "./rules/midtrans-url.ts";
 
 export { getMe } from "./api/me.ts";
 
@@ -233,6 +279,7 @@ export type {
   CheckoutProblem,
   CheckoutRequest,
   ErrorBody,
+  GoogleLoginRequest,
   ImageConfirmRequest,
   ImageUpload,
   ImageUploadDetail,

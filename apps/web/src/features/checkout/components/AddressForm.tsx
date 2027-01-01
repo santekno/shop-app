@@ -1,13 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId } from "react";
 import { useForm } from "react-hook-form";
-import { addressSchema, isApiError } from "@goshop/shared";
+import { addressSchema, errorMessage, isApiError } from "@goshop/shared";
 import type { Address, AddressCreate, AddressInput } from "@goshop/shared";
 import { Button } from "@/components/ui/Button.tsx";
 import { FormAlert } from "@/components/ui/FormAlert.tsx";
 import { TextField } from "@/components/ui/TextField.tsx";
 import { setApiFieldErrors } from "@/lib/api-form-errors.ts";
-import { errorMessage } from "@/lib/error-message.ts";
 import { useCreateAddress } from "../hooks/useCreateAddress.ts";
 
 /** Every field of the form, in order: where the API's errors may land. */

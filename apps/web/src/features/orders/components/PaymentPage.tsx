@@ -2,21 +2,23 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { formatRupiah, isApiError } from "@goshop/shared";
+import {
+  canStartPayment,
+  formatRupiah,
+  isApiError,
+  payButtonText,
+  paymentOutcome,
+  POLL_LIMIT_MS,
+  pollDelay,
+} from "@goshop/shared";
 import { Button } from "@/components/ui/Button.tsx";
 import { Card } from "@/components/ui/Card.tsx";
 import { ErrorState, LoadingState } from "@/components/ui/StatusMessage.tsx";
 import { trackPurchaseOnce } from "@/features/analytics/purchase.ts";
 import { useSession } from "@/features/auth/session-context.ts";
 import { orderQuery } from "../api/queries.ts";
-import {
-  canStartPayment,
-  payButtonText,
-  paymentOutcome,
-} from "../order-status.ts";
 import { orderPath, paymentPath } from "../paths.ts";
 import { useNavigationState } from "@/lib/navigation-state.ts";
-import { POLL_LIMIT_MS, pollDelay } from "../payment-polling.ts";
 import { paymentPageState } from "../payment-state.ts";
 import { FakePaymentHint } from "./FakePaymentHint.tsx";
 import { PayButton } from "./PayButton.tsx";

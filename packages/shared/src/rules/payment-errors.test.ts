@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apiError } from "@/test/checkout-fixtures.ts";
+import { apiError } from "../test/fixtures.ts";
 import { payErrorMessage } from "./payment-errors.ts";
 
 describe("payErrorMessage", () => {

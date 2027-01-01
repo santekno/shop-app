@@ -4,7 +4,7 @@
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { useAnnounceOnIos } from "@/lib/announce";
-import { errorMessage, errorRequestId } from "@/lib/error-message";
+import { errorMessage, errorRequestId } from "@goshop/shared";
 
 /**
  * A spinner with a label. ActivityIndicator is the platform's own: a

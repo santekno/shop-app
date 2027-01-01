@@ -5,6 +5,7 @@ import {
   removeCartItem,
   removeFromCartEvent,
   updateCartItem,
+  withLineQuantity,
 } from "@goshop/shared";
 import type { Cart, CartLine } from "@goshop/shared";
 import { track } from "@/lib/analytics.ts";
@@ -13,7 +14,6 @@ import { api } from "@/lib/api.ts";
 import { cartKeys, cartQuery, userCartQuery } from "../api/queries.ts";
 import type { CartKey } from "../api/queries.ts";
 import { getCartToken, useCartStore } from "../cart-store.ts";
-import { withLineQuantity } from "../optimistic-cart.ts";
 import { CART_MUTATIONS } from "./useAddToCart.ts";
 
 /** The most units one line may hold (the API's CartItemPatch). */

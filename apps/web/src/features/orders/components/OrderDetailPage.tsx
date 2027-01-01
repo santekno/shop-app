@@ -1,7 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { formatRupiah, isApiError } from "@goshop/shared";
+import {
+  canStartPayment,
+  formatRupiah,
+  isApiError,
+  orderStatusText,
+  payButtonText,
+} from "@goshop/shared";
 import type { Order } from "@goshop/shared";
 import { Card } from "@/components/ui/Card.tsx";
 import { Section } from "@/components/ui/Section.tsx";
@@ -9,11 +15,6 @@ import { ErrorState, LoadingState } from "@/components/ui/StatusMessage.tsx";
 import { useSession } from "@/features/auth/session-context.ts";
 import { orderQuery } from "../api/queries.ts";
 import { formatDateTime } from "../format.ts";
-import {
-  canStartPayment,
-  orderStatusText,
-  payButtonText,
-} from "../order-status.ts";
 import { ORDERS_PATH, paymentPath } from "../paths.ts";
 import { OrderStatusBadge } from "./OrderStatusBadge.tsx";
 import { PayButton } from "./PayButton.tsx";

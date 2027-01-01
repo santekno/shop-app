@@ -1,4 +1,4 @@
-import { ApiError } from "@goshop/shared";
+import { ApiError } from "../api/errors.ts";
 import { describe, expect, it } from "vitest";
 import { cartErrorMessage, cartLineErrorMessage } from "./cart-errors.ts";
 

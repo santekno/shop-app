@@ -1,5 +1,9 @@
 import type { UseQueryResult } from "@tanstack/react-query";
-import { checkoutProblems, isApiError } from "@goshop/shared";
+import {
+  checkoutErrorMessage,
+  checkoutProblems,
+  isApiError,
+} from "@goshop/shared";
 import type {
   CartLine,
   CheckoutPreview,
@@ -7,7 +11,6 @@ import type {
 } from "@goshop/shared";
 import { Button } from "@/components/ui/Button.tsx";
 import { LoadingState } from "@/components/ui/StatusMessage.tsx";
-import { checkoutErrorMessage } from "../checkout-errors.ts";
 import { CheckoutProblemList } from "./CheckoutProblemList.tsx";
 import { OrderSummary } from "./OrderSummary.tsx";
 import { VoucherForm } from "./VoucherForm.tsx";

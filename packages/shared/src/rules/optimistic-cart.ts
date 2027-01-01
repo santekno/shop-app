@@ -1,4 +1,4 @@
-import type { Cart, CartItemAdd, Money } from "@goshop/shared";
+import type { Cart, CartItemAdd, Money } from "../api/types.ts";
 
 /**
  * The cart as it will look once `item` is in it, computed before the

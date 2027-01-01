@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { address, quote } from "@/test/checkout-fixtures.ts";
+import { address, quote } from "../test/fixtures.ts";
 import {
   chosenAddressId,
   formatEtd,

@@ -1,5 +1,6 @@
-import { formatRupiah, isApiError } from "@goshop/shared";
-import { errorMessage } from "@/lib/error-message.ts";
+import { formatRupiah } from "../lib/money.ts";
+import { isApiError } from "../api/errors.ts";
+import { errorMessage } from "./error-message.ts";
 
 /**
  * An Indonesian sentence for an error of the checkout's API calls

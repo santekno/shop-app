@@ -3,9 +3,16 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   addShippingInfoEvent,
   beginCheckoutEvent,
+  chosenAddressId,
   formatRupiah,
+  payErrorMessage,
+  validShippingChoice,
 } from "@goshop/shared";
-import type { CheckoutPreviewRequest, CheckoutRequest } from "@goshop/shared";
+import type {
+  CheckoutPreviewRequest,
+  CheckoutRequest,
+  ShippingChoice,
+} from "@goshop/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { setNavigationState } from "@/lib/navigation-state.ts";
@@ -18,15 +25,12 @@ import { track } from "@/lib/analytics.ts";
 import { useCart } from "@/features/cart/hooks/useCart.ts";
 import { usePayOrder } from "@/features/orders/hooks/usePayOrder.ts";
 import { paymentPath } from "@/features/orders/paths.ts";
-import { payErrorMessage } from "@/features/orders/payment-errors.ts";
 import {
   addressesQuery,
   cartSignature,
   previewQuery,
   shippingQuotesQuery,
 } from "../api/queries.ts";
-import { chosenAddressId, validShippingChoice } from "../shipping.ts";
-import type { ShippingChoice } from "../shipping.ts";
 import { usePlaceOrder } from "../hooks/usePlaceOrder.ts";
 import { AddressStep } from "./AddressStep.tsx";
 import { CourierStep } from "./CourierStep.tsx";

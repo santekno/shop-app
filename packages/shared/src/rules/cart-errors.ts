@@ -1,5 +1,5 @@
-import { isApiError } from "@goshop/shared";
-import { errorMessage } from "@/lib/error-message.ts";
+import { isApiError } from "../api/errors.ts";
+import { errorMessage } from "./error-message.ts";
 
 /**
  * An Indonesian sentence for a failed change to the cart. The cart's own

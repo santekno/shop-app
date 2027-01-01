@@ -1,6 +1,6 @@
+import { ORDER_STATUS_LABEL } from "@goshop/shared";
 import type { Order } from "@goshop/shared";
 import { Badge } from "@/components/ui/Badge.tsx";
-import { ORDER_STATUS_LABEL } from "../order-status.ts";
 
 /**
  * An order's status as a small label. Waiting for payment is the one

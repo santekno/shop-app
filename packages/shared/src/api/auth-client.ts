@@ -1,5 +1,5 @@
-import { isApiError } from "@goshop/shared";
-import type { ApiClient, RequestOptions } from "@goshop/shared";
+import { isApiError } from "./errors.ts";
+import type { ApiClient, RequestOptions } from "./client.ts";
 
 /** `options` with `Authorization: Bearer <token>` added to its headers. */
 export const withBearer = (
