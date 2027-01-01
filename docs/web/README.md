@@ -744,7 +744,7 @@ So the move to Next.js (artikel 08) is about **where the first HTML is made** fo
 
 ## Next.js App Router: server and client components (artikel 08)
 
-From this article the storefront is a Next.js 16 app (App Router, `next` 16.4.3 pinned in the pnpm catalog). The components of Bab 7–11 are kept; what moved is **routing** (React Router's route objects became folders under `src/app/`) and **where the first HTML is made**.
+From this article the storefront is a Next.js 16 app (App Router, `next` 16.4.5 pinned in the pnpm catalog). The components of Bab 7–11 are kept; what moved is **routing** (React Router's route objects became folders under `src/app/`) and **where the first HTML is made**.
 
 ### The routes, as folders
 
