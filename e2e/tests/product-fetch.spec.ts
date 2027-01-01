@@ -41,6 +41,25 @@ test("a slug that needs encoding is encoded, and a 404 shows the not-found page"
     },
   );
 
+  // A click reaches the card as a mouse: entering it arms the 100 ms hover
+  // timer and its focus prefetches at once (usePrefetchProduct). While the
+  // first request is open, the page and the timer share it. A 404 is not
+  // kept in the cache, so an API that answers sooner is asked again. Hold
+  // the answer until both have joined: the page shows its loading text, and
+  // the timer, armed before the request started, has fired.
+  const PAST_HOVER_DELAY_MS = 300;
+  await page.route(
+    (url) => url.pathname.startsWith("/v1/products/"),
+    async (route) => {
+      const pastHoverDelay = new Promise((resolve) =>
+        setTimeout(resolve, PAST_HOVER_DELAY_MS),
+      );
+      await expect(page.getByText("Memuat produk…")).toBeVisible();
+      await pastHoverDelay;
+      await route.continue();
+    },
+  );
+
   await page.goto("/");
   await expect(productCards(page).first()).toBeVisible();
   expect(renamed, "the first catalog page was rewritten").toBeDefined();
