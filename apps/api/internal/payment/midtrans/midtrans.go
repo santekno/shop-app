@@ -1,6 +1,6 @@
 // Package midtrans is GoShop's small typed client for Midtrans (ADR 0007):
-// Snap transactions, built on sdk httpx. It speaks to the sandbox only; the
-// configuration refuses production keys.
+// Snap transactions, built on sdk httpx. It speaks to the sandbox only,
+// which refuses production keys.
 package midtrans
 
 import (
@@ -46,9 +46,11 @@ type Client struct {
 	snapURL   string
 	apiURL    string
 	serverKey string
-	clientKey string
-	finishURL string
-	logger    logx.Logger
+	// signatureKey signs notifications; empty means serverKey.
+	signatureKey string
+	clientKey    string
+	finishURL    string
+	logger       logx.Logger
 }
 
 // Option configures a Client.
@@ -72,6 +74,11 @@ func WithLogger(logger logx.Logger) Option { return func(c *Client) { c.logger =
 // Midtrans appends order_id, status_code and transaction_status; the page
 // there must trust none of them (ADR 0007).
 func WithFinishURL(finishURL string) Option { return func(c *Client) { c.finishURL = finishURL } }
+
+// WithSignatureKey sets the key notifications are signed with: the
+// dashboard's Signature Secret Key, separate from the server key since 28
+// October 2026. Without it, or when key is empty, that is the server key.
+func WithSignatureKey(key string) Option { return func(c *Client) { c.signatureKey = key } }
 
 // New returns a client for the merchant with serverKey (secret: it signs
 // notifications and authenticates every call) and clientKey (public: for
@@ -213,7 +220,8 @@ type statusResponse struct {
 // Status implements payment.Gateway with Midtrans' status API. Midtrans
 // signs this answer like a notification, and Status checks that
 // signature too: an answer that does not carry the merchant's signature is
-// not Midtrans'.
+// not Midtrans'. Midtrans does not document which of the merchant's two
+// secrets signs this answer, so either one is accepted.
 func (c *Client) Status(ctx context.Context, orderID string) (payment.TransactionStatus, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
 		c.apiURL+"/v2/"+url.PathEscape(orderID)+"/status", http.NoBody)
@@ -234,7 +242,9 @@ func (c *Client) Status(ctx context.Context, orderID string) (payment.Transactio
 	if out.StatusCode == "404" {
 		return payment.TransactionStatus{}, payment.ErrTransactionNotFound
 	}
-	if out.OrderID != orderID || !c.VerifySignature(out.OrderID, out.StatusCode, out.GrossAmount, out.SignatureKey) {
+	signed := c.VerifySignature(out.OrderID, out.StatusCode, out.GrossAmount, out.SignatureKey) ||
+		CheckSignature(c.serverKey, out.OrderID, out.StatusCode, out.GrossAmount, out.SignatureKey)
+	if out.OrderID != orderID || !signed {
 		return payment.TransactionStatus{}, fmt.Errorf("%w: midtrans status answer is not signed for %s",
 			payment.ErrGatewayUnavailable, orderID)
 	}
@@ -246,23 +256,31 @@ func (c *Client) Status(ctx context.Context, orderID string) (payment.Transactio
 }
 
 // VerifySignature implements payment.Gateway: Midtrans' signature_key is
-// the hex SHA-512 of order_id, status_code, gross_amount and the server
-// key, in that order. Only a holder of the server key can make it.
+// the hex SHA-512 of order_id, status_code, gross_amount and the signature
+// key, in that order. Only a holder of that key can make it.
 func (c *Client) VerifySignature(orderID, statusCode, grossAmount, signature string) bool {
-	return CheckSignature(c.serverKey, orderID, statusCode, grossAmount, signature)
+	return CheckSignature(c.notificationKey(), orderID, statusCode, grossAmount, signature)
+}
+
+// notificationKey is the key notifications are signed with.
+func (c *Client) notificationKey() string {
+	if c.signatureKey != "" {
+		return c.signatureKey
+	}
+	return c.serverKey
 }
 
 // Signature is Midtrans' signature_key of a notification or status
-// answer, signed with serverKey.
-func Signature(serverKey, orderID, statusCode, grossAmount string) string {
-	sum := sha512.Sum512([]byte(orderID + statusCode + grossAmount + serverKey))
+// answer, signed with key.
+func Signature(key, orderID, statusCode, grossAmount string) string {
+	sum := sha512.Sum512([]byte(orderID + statusCode + grossAmount + key))
 	return hex.EncodeToString(sum[:])
 }
 
 // CheckSignature reports whether signature is Signature of the fields,
 // compared in constant time (sdk hashx), so the time it takes says nothing
 // about how many characters were right. Case does not matter.
-func CheckSignature(serverKey, orderID, statusCode, grossAmount, signature string) bool {
-	want := Signature(serverKey, orderID, statusCode, grossAmount)
+func CheckSignature(key, orderID, statusCode, grossAmount, signature string) bool {
+	want := Signature(key, orderID, statusCode, grossAmount)
 	return hashx.ConstantTimeEqual([]byte(want), []byte(strings.ToLower(signature)))
 }

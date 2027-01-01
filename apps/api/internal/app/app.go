@@ -273,7 +273,7 @@ func PaymentGateway(cfg config.Payment, logger logx.Logger, rdb redis.UniversalC
 		return nil
 	}
 	return midtrans.New(cfg.MidtransServerKey, cfg.MidtransClientKey, cfg.Timeout,
-		midtrans.WithLogger(logger), midtrans.WithFinishURL(cfg.FinishURL))
+		midtrans.WithLogger(logger), midtrans.WithSignatureKey(cfg.MidtransSignatureKey), midtrans.WithFinishURL(cfg.FinishURL))
 }
 
 // ObjectStore is the S3 bucket of cfg, or nil when S3_ENDPOINT is empty.

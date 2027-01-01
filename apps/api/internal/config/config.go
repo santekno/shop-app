@@ -86,10 +86,12 @@ const (
 	// DefaultPaymentTimeout is used when APP_PAYMENT_TIMEOUT is not set:
 	// how long a call to the payment gateway may take.
 	DefaultPaymentTimeout = 10 * time.Second
-	// Midtrans sandbox keys start with these; GoShop takes no other
-	// (ADR 0007: sandbox only).
-	midtransServerKeyPrefix = "SB-Mid-server-"
-	midtransClientKeyPrefix = "SB-Mid-client-"
+	// Midtrans keys start with these. Sandbox keys used to carry
+	// midtransSandboxPrefix in front; newer sandbox keys do not, so a
+	// missing SB- says nothing about the environment (ADR 0007).
+	midtransServerKeyPrefix = "Mid-server-"
+	midtransClientKeyPrefix = "Mid-client-"
+	midtransSandboxPrefix   = "SB-"
 )
 
 // Config is the validated configuration of the API.
@@ -220,12 +222,16 @@ type Payment struct {
 	// Provider is APP_PAYMENT_PROVIDER: midtrans (default) or fake, the
 	// test double, which production refuses.
 	Provider string
-	// MidtransServerKey is MIDTRANS_SERVER_KEY, a sandbox server key
-	// (SB-Mid-server-…): it authenticates GoShop at Midtrans and signs
-	// notifications. Empty turns payments off (503 PAYMENTS_DISABLED). A
-	// secret, never logged.
+	// MidtransServerKey is MIDTRANS_SERVER_KEY, a server key from the
+	// sandbox dashboard: it authenticates GoShop at Midtrans. Empty turns
+	// payments off (503 PAYMENTS_DISABLED). A secret, never logged.
 	MidtransServerKey string
-	// MidtransClientKey is MIDTRANS_CLIENT_KEY (SB-Mid-client-…), public by
+	// MidtransSignatureKey is MIDTRANS_SIGNATURE_KEY, the dashboard's
+	// Signature Secret Key, which signs notifications since 28 October
+	// 2026. MidtransServerKey when it is not set: on accounts older than
+	// that the two are the same. A secret, never logged.
+	MidtransSignatureKey string
+	// MidtransClientKey is MIDTRANS_CLIENT_KEY, public by
 	// design: clients hand it to Snap.js. Required with the server key.
 	MidtransClientKey string
 	// Timeout is APP_PAYMENT_TIMEOUT (1s-30s, default 10s).
@@ -543,16 +549,18 @@ func parseShipping(src *configx.Config) (Shipping, error) {
 	return sh, errors.Join(errs...)
 }
 
-// parsePayment reads APP_PAYMENT_PROVIDER, MIDTRANS_SERVER_KEY,
-// MIDTRANS_CLIENT_KEY and MIDTRANS_IS_PRODUCTION (no APP_ prefix:
-// Midtrans' own names) and APP_PAYMENT_TIMEOUT. The course takes money in the sandbox only, so
-// MIDTRANS_IS_PRODUCTION must be false and the keys must be sandbox keys.
-// No error repeats a key.
+// parsePayment reads APP_PAYMENT_PROVIDER, the MIDTRANS_* keys and
+// MIDTRANS_IS_PRODUCTION (no APP_ prefix: Midtrans' own names) and
+// APP_PAYMENT_TIMEOUT. The course takes money in the sandbox only, so
+// MIDTRANS_IS_PRODUCTION must be false; a key's shape no longer tells its
+// environment, and a production key is refused by the sandbox hosts, the
+// only ones GoShop calls. No error repeats a key.
 func parsePayment(src *configx.Config, env string) (Payment, error) {
 	p := Payment{
-		Provider:          src.StringDefault("payment.provider", PaymentMidtrans),
-		MidtransServerKey: strings.TrimSpace(os.Getenv("MIDTRANS_SERVER_KEY")),
-		MidtransClientKey: strings.TrimSpace(os.Getenv("MIDTRANS_CLIENT_KEY")),
+		Provider:             src.StringDefault("payment.provider", PaymentMidtrans),
+		MidtransServerKey:    strings.TrimSpace(os.Getenv("MIDTRANS_SERVER_KEY")),
+		MidtransSignatureKey: strings.TrimSpace(os.Getenv("MIDTRANS_SIGNATURE_KEY")),
+		MidtransClientKey:    strings.TrimSpace(os.Getenv("MIDTRANS_CLIENT_KEY")),
 	}
 	var errs []error
 	switch {
@@ -571,16 +579,32 @@ func parsePayment(src *configx.Config, env string) (Payment, error) {
 	switch {
 	case p.MidtransServerKey == "" && p.MidtransClientKey != "":
 		errs = append(errs, errors.New("MIDTRANS_SERVER_KEY: is required when MIDTRANS_CLIENT_KEY is set"))
-	case p.MidtransServerKey != "" && !strings.HasPrefix(p.MidtransServerKey, midtransServerKeyPrefix):
-		errs = append(errs, errors.New("MIDTRANS_SERVER_KEY: must be a sandbox server key ("+midtransServerKeyPrefix+"…): GoShop uses the Midtrans sandbox only"))
-	case p.MidtransServerKey != "" && !strings.HasPrefix(p.MidtransClientKey, midtransClientKeyPrefix):
-		errs = append(errs, errors.New("MIDTRANS_CLIENT_KEY: is required with MIDTRANS_SERVER_KEY and must be a sandbox client key ("+midtransClientKeyPrefix+"…)"))
+	case p.MidtransServerKey == "" && p.MidtransSignatureKey != "":
+		errs = append(errs, errors.New("MIDTRANS_SERVER_KEY: is required when MIDTRANS_SIGNATURE_KEY is set"))
+	case p.MidtransServerKey != "" && !isMidtransKey(p.MidtransServerKey, midtransServerKeyPrefix):
+		errs = append(errs, errors.New("MIDTRANS_SERVER_KEY: must be a server key ("+midtransServerKeyPrefix+"… or SB-"+midtransServerKeyPrefix+"…) from the Midtrans sandbox dashboard"))
+	case p.MidtransServerKey != "" && !isMidtransKey(p.MidtransClientKey, midtransClientKeyPrefix):
+		errs = append(errs, errors.New("MIDTRANS_CLIENT_KEY: is required with MIDTRANS_SERVER_KEY and must be a client key ("+midtransClientKeyPrefix+"… or SB-"+midtransClientKeyPrefix+"…) from the Midtrans sandbox dashboard"))
+	}
+	// The client key is public: with it as the signature key, anyone could
+	// sign a notification.
+	if isMidtransKey(p.MidtransSignatureKey, midtransClientKeyPrefix) {
+		errs = append(errs, errors.New("MIDTRANS_SIGNATURE_KEY: must be the dashboard's Signature Secret Key, not a client key"))
+	}
+	if p.MidtransSignatureKey == "" {
+		p.MidtransSignatureKey = p.MidtransServerKey
 	}
 	var err error
 	p.Timeout, err = parseDuration("APP_PAYMENT_TIMEOUT", src.String("payment.timeout"),
 		DefaultPaymentTimeout, time.Second, 30*time.Second)
 	errs = append(errs, err)
 	return p, errors.Join(errs...)
+}
+
+// isMidtransKey reports whether key has the shape of a Midtrans key of the
+// kind of prefix, with or without the SB- of older sandbox keys.
+func isMidtransKey(key, prefix string) bool {
+	return strings.HasPrefix(strings.TrimPrefix(key, midtransSandboxPrefix), prefix)
 }
 
 // parseWebURL reads APP_WEB_URL, the storefront's origin. Empty is
