@@ -10,7 +10,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { countRender } from "@/lib/perf";
-import { LIST_ITEM_ENTERING, PRESSED_SCALE } from "@/lib/motion";
+import { PRESSED_SCALE } from "@/lib/motion";
 import { ProductPhoto } from "./ProductPhoto";
 
 interface ProductCardProps {
@@ -76,7 +76,6 @@ export const ProductCard = memo(function ProductCard({
     // it would be invisible to TalkBack and VoiceOver. `grow` moved here
     // from the Pressable, which now fills this wrapper.
     <Animated.View
-      entering={LIST_ITEM_ENTERING}
       style={pressStyle}
       className="grow"
     >
