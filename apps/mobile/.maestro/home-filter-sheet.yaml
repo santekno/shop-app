@@ -13,13 +13,26 @@ tags: [bab-14, home]
 - assertVisible: "Filter dan urutan, saat ini Harga terendah"
 # Reopen: it starts from what is applied. Reset goes back to the defaults,
 # but only "Terapkan" writes them.
-- tapOn: "Filter dan urutan, saat ini Harga terendah"
+- waitForAnimationToEnd
+- tapOn:
+    text: "Filter dan urutan, saat ini Harga terendah"
+    # A second tap at the same place would land on the scrim and close it.
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "Reset"
+    timeout: 10000
 - tapOn: "Reset"
 - tapOn: "Terapkan"
 - assertVisible: "Semua produk · Terbaru"
 - assertVisible: "Filter dan urutan, saat ini Terbaru"
 # A category from the sheet shows as the chip on the list.
-- tapOn: "Filter dan urutan, saat ini Terbaru"
+- waitForAnimationToEnd
+- tapOn:
+    text: "Filter dan urutan, saat ini Terbaru"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "Reset"
+    timeout: 10000
 - scrollUntilVisible:
     element: "Kopi & Teh"
 - tapOn: "Kopi & Teh"
