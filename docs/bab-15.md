@@ -6,14 +6,14 @@ Plan approved by the author on 2027-01-02: `openspec/changes/goshop-fullstack-se
 
 ## Gate: **open**
 
-The chapter adds native modules, and nothing native has run yet. Articles may be written from this branch, but stay drafts until the author has run the native check below.
+The chapter adds native modules, and nothing native has run yet. The author asked for the merge before that check. The articles stay drafts until it has passed.
 
 | Stage | Result | Notes |
 |---|---|---|
 | 0 build/lint | pass, except `docker-build` (not run: no Docker here) | `lint` and `typecheck` in every workspace, `expo export` and `expo prebuild` for Android and iOS. `expo install --check` could not reach Expo's server; the versions are those of SDK 58's `bundledNativeModules.json`, or newer patches |
 | 1 unit tests | pass | 777 Jest tests in `apps/mobile`, every file at 70% or more; 740 in `packages/shared`, 1033 in `apps/web`, 1446 in `apps/admin` |
 | 2 DB audit | no SQL change | No migration, no query and no OpenAPI change |
-| 3 integration | partly | The app's own session, cart, checkout and order code ran once against a real API (PostgreSQL, Redis, test gateway): see below. `make test-integration` and the Playwright suite were not run |
+| 3 integration | partly | The app's own session, cart, checkout and order code ran once against a real API (PostgreSQL, Redis, test gateway): see below. Playwright: the 11 storefront specs that touch login, cart, checkout, payment and orders passed (44 tests, Chromium) on the built storefront. The rest of the suite and `make test-integration` were not run; `apps/api` has no change in this chapter |
 | 4 quality review | not run as a separate agent | The author of the code also checked it; twelve mutations were all caught by the tests |
 
 **Checked SHA:** `a72bdcae246a070e88205d3fe043d4597671a639` (2027-01-02). This file came after it.
@@ -46,7 +46,7 @@ A guest's cart, registration, login and merge; the wishlist; address, courier, p
 ## Notes
 
 - **Commit scopes:** the code was written as one piece and committed by area, so several commits serve more than one article and the commits before the last were not tested one by one.
-- **`apps/admin`** reported one unhandled error in `App.test.tsx` during a run of every workspace at once, with all tests passing. Alone it is clean. This chapter does not touch it.
+- **`apps/admin`** reported one unhandled error in `App.test.tsx` during a run of every workspace at once, with all tests passing: `assert(!this.aborted)` inside `undici` 8.12.3, which jsdom brings. The trace fits the live event stream being cancelled at the logout, but this is a reading, not a proof: it did not come back in 12 runs under full CPU load, nor in 400 cancelled streams. `undici` 8.14.1 has the same assertion, so an upgrade is no fix. Nothing was changed; this chapter does not touch `apps/admin`.
 
 ## Articles → code
 
