@@ -6,10 +6,7 @@ appId: com.santekno.goshop
 name: Checkout, from a guest's cart to an order that waits for payment
 tags: [bab-15, checkout]
 ---
-- runFlow: ../subflows/open-home.yaml
-- tapOn:
-    text: "Kaos Polos Hitam.*"
-    index: 0
+- runFlow: ../subflows/open-kaos.yaml
 - scrollUntilVisible:
     element: "Tambah ke keranjang"
 - tapOn: "Tambah ke keranjang"

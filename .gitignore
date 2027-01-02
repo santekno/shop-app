@@ -32,3 +32,6 @@ test-results/
 .DS_Store
 .idea/
 .vscode/
+
+# scripts/native-check.sh: screenshots and logs of an emulator run
+/native-check/

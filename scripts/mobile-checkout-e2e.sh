@@ -4,7 +4,8 @@
 #
 # Maestro drives the app and cannot run a command, and the test gateway is
 # paid from a terminal. So: a new buyer (API), part one (the app), the
-# payment (make fake-pay), part two (the app).
+# payment (make fake-pay), part two (the app), and then the links, the
+# offline launch and the stored session (part three).
 #
 # usage: scripts/mobile-checkout-e2e.sh   (or: make test-mobile-checkout)
 set -euo pipefail
@@ -32,4 +33,5 @@ order="$(sql -v email="$email" <<<"SELECT o.code FROM orders o JOIN users u ON u
 make --no-print-directory fake-pay order="$order"
 
 maestro test apps/mobile/.maestro/checkout/2-paid.yaml
+maestro test -e ORDER="$order" apps/mobile/.maestro/checkout/3-session.yaml
 echo "mobile-checkout-e2e: ok ($order)"

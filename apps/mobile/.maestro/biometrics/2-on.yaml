@@ -1,0 +1,21 @@
+# The finger matched: the switch is on, and stays on after a restart.
+appId: com.santekno.goshop
+name: Biometrics, the confirmation is on
+tags: [bab-15, biometrics, android]
+---
+- extendedWaitUntil:
+    visible:
+      text: "Konfirmasi dengan sidik jari atau wajah sebelum bayar"
+      checked: true
+    timeout: 15000
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Akun"
+    timeout: 30000
+- tapOn: "Akun"
+- extendedWaitUntil:
+    visible:
+      text: "Konfirmasi dengan sidik jari atau wajah sebelum bayar"
+      checked: true
+    timeout: 20000

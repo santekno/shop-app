@@ -1,0 +1,26 @@
+# The switch on the Akun tab asks for the finger before it moves. Maestro
+# cannot touch the sensor: scripts/native-check.sh does, between the parts.
+appId: com.santekno.goshop
+name: Biometrics, turning the confirmation on asks first
+tags: [bab-15, biometrics, android]
+---
+- runFlow: ../subflows/open-home.yaml
+- tapOn: "Akun"
+- tapOn: "Masuk"
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- tapOn: "Kata sandi"
+- inputText: ${PASSWORD}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Keluar"
+    timeout: 20000
+- assertVisible:
+    text: "Konfirmasi dengan sidik jari atau wajah sebelum bayar"
+    checked: false
+- tapOn:
+    text: "Konfirmasi dengan sidik jari atau wajah sebelum bayar"
+    checked: false
+- extendedWaitUntil:
+    visible: "Ubah konfirmasi pembayaran"
+    timeout: 15000
