@@ -5,18 +5,26 @@ tags: [bab-14, home]
 - runFlow: subflows/open-home.yaml
 # Seeded banners (apps/api/cmd/seed/home.go): 3 cards, in position order.
 - assertVisible: "Banner 1 dari 3.*Kaos Baru Musim Ini.*Lihat kaos"
-# A paged horizontal list: one swipe on the card moves one page.
+# A paged horizontal list: one swipe over the card moves one page. By
+# place, not by element: from an element Maestro drags only from its middle
+# to the edge, and half a page snaps back.
 - swipe:
-    from: "Banner 1 dari 3.*"
-    direction: LEFT
+    start: 90%,26%
+    end: 10%,26%
+    duration: 300
+- waitForAnimationToEnd
 - assertVisible: "Banner 2 dari 3.*Ponsel dan Aksesoris.*Belanja sekarang"
 - swipe:
-    from: "Banner 2 dari 3.*"
-    direction: LEFT
+    start: 90%,26%
+    end: 10%,26%
+    duration: 300
+- waitForAnimationToEnd
 - assertVisible: "Banner 3 dari 3.*Kopi Nusantara.*Cicipi kopinya"
 - swipe:
-    from: "Banner 3 dari 3.*"
-    direction: RIGHT
+    start: 10%,26%
+    end: 90%,26%
+    duration: 300
+- waitForAnimationToEnd
 - assertVisible: "Banner 2 dari 3.*"
 # The CTA opens the banner's category on the same screen: the shop window
 # gives way to the filtered list and the category chip appears.

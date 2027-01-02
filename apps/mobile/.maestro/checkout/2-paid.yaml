@@ -17,17 +17,3 @@ tags: [bab-15, checkout]
 - extendedWaitUntil:
     visible: "Lanjut ke checkout"
     timeout: 15000
-# The session outlives the app: closed and opened, still logged in.
-- launchApp:
-    stopApp: true
-- extendedWaitUntil:
-    visible: "Akun, tab, 4 of 4"
-    timeout: 30000
-- tapOn: "Akun, tab, 4 of 4"
-- extendedWaitUntil:
-    visible: "Keluar"
-    timeout: 20000
-- tapOn: "Keluar"
-- extendedWaitUntil:
-    visible: "Masuk untuk melihat pesanan dan alamat Anda\\."
-    timeout: 15000

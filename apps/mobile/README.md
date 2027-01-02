@@ -1201,7 +1201,7 @@ Renders counted with `countRender` after a cache change. This counts React work,
 - Cards are `memo`; `renderProduct` and `openProduct` live outside the component, so a refetch with equal data re-renders no card (confirmed above by the count).
 - No inline object or arrow in a row's props that would defeat `memo`; the one arrow in the card calls the stable `onPress`.
 - `estimatedItemSize` does not exist in FlashList 2 (it measures), so there is nothing to tune. `getItemType` is not needed: every cell has one shape. Add it the day a banner row joins the products.
-- The press scale, the heart pop and the list fade-in run on the UI thread (Reanimated), so they do not cost JS-thread frames while the list scrolls. The fade-in plays only for cells that mount, and FlashList recycles cells instead of mounting new ones.
+- The press scale and the heart pop run on the UI thread (Reanimated), so they do not cost JS-thread frames while the list scrolls. Cards have no entering animation: on an emulator it left whole lists transparent (17 of 69 first searches; 0 of 41 without it).
 - The home row of featured products is a short horizontal `FlatList` (at most a handful of items); FlashList would add nothing.
 
 ### Checklist
@@ -1230,7 +1230,7 @@ Home shows a "Terakhir dilihat" row under "Produk unggulan": the products the bu
 - Artikel 09 and 10: `expo-image` with a memory-disk cache and prefetch; the public catalog query cache persisted to AsyncStorage by an allow-list.
 - Artikel 11: one offline banner above the tab bar, and a refetch of active stale queries when the network returns.
 - Artikel 12: wishlist with an optimistic heart; signed out, the heart answers "Masuk dulu"; wishlist queries and mutations are never persisted.
-- Artikel 13: Reanimated heart pop, card press scale and list fade-in, all off with reduced motion.
+- Artikel 13: Reanimated heart pop and card press scale, both off with reduced motion.
 - Artikel 14: a dev-only perf harness; one heart re-render per tap instead of one per card.
 - Artikel 15: recently viewed, persisted on the phone with no PII and no token.
 - Sign-in came in Bab 15 (below): the `auth-seam` reads the session now.

@@ -1,0 +1,49 @@
+# Part three: what only a phone can show. Links from outside the app, warm
+# and cold, a launch without a network, and a session that outlives the app
+# in the Keychain or Keystore. ORDER is the code of the order just paid.
+appId: com.santekno.goshop
+name: Deep links, a launch offline, and the stored session
+tags: [bab-15, checkout, android]
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+# Warm: the app is open.
+- openLink: goshop://pembayaran/selesai?order_id=${ORDER}
+- extendedWaitUntil:
+    visible: "Pembayaran diterima\\. Terima kasih!"
+    timeout: 30000
+# Cold: the link starts the app, and the session has to be restored first.
+- stopApp
+- openLink: goshop://pembayaran/selesai?order_id=${ORDER}
+- extendedWaitUntil:
+    visible: "Pembayaran diterima\\. Terima kasih!"
+    timeout: 60000
+# No network at launch: not logged out, only not confirmed.
+- setAirplaneMode: enabled
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Akun"
+    timeout: 30000
+- tapOn: "Akun"
+- extendedWaitUntil:
+    visible: "Kami belum bisa memeriksa sesi Anda.*"
+    timeout: 30000
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    visible: "Keluar"
+    timeout: 90000
+# The session outlives the app: closed and opened, still logged in.
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Akun"
+    timeout: 30000
+- tapOn: "Akun"
+- extendedWaitUntil:
+    visible: "Keluar"
+    timeout: 20000
+- tapOn: "Keluar"
+- extendedWaitUntil:
+    visible: "Masuk untuk melihat pesanan dan alamat Anda\\."
+    timeout: 15000
