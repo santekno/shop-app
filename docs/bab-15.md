@@ -4,14 +4,14 @@ Branch: `bab-15` (from `bab-14` @ `63bb08f`)
 
 Plan approved by the author on 2027-01-02: `openspec/changes/goshop-fullstack-series/bab-15-plan.md` in `santekno/hugo-blog`.
 
-## Gate: **open**
+## Gate: **passed for Android**, open for iOS and for real payment and Google accounts
 
-The chapter adds native modules, and nothing native has run yet. The author asked for the merge before that check. The articles stay drafts until it has passed.
+The chapter was merged before anything native had run, at the author's request. On 2027-01-02 it ran on an Android 14 emulator in GitHub Actions (`.github/workflows/native-android.yml`): x86_64, a release build, against the Compose API with the fake payment gateway.
 
 | Stage | Result | Notes |
 |---|---|---|
 | 0 build/lint | pass, except `docker-build` (not run: no Docker here) | `lint` and `typecheck` in every workspace, `expo export` and `expo prebuild` for Android and iOS. `expo install --check` could not reach Expo's server; the versions are those of SDK 58's `bundledNativeModules.json`, or newer patches |
-| 1 unit tests | pass | 777 Jest tests in `apps/mobile`, every file at 70% or more; 740 in `packages/shared`, 1033 in `apps/web`, 1446 in `apps/admin` |
+| 1 unit tests | pass | 776 Jest tests in `apps/mobile`, every file at 70% or more; 740 in `packages/shared`, 1033 in `apps/web`, 1446 in `apps/admin` |
 | 2 DB audit | no SQL change | No migration, no query and no OpenAPI change |
 | 3 integration | partly | The app's own session, cart, checkout and order code ran once against a real API (PostgreSQL, Redis, test gateway): see below. Playwright: the 11 storefront specs that touch login, cart, checkout, payment and orders passed (44 tests, Chromium) on the built storefront. The rest of the suite and `make test-integration` were not run; `apps/api` has no change in this chapter |
 | 4 quality review | not run as a separate agent | The author of the code also checked it; twelve mutations were all caught by the tests |
@@ -22,18 +22,25 @@ The chapter adds native modules, and nothing native has run yet. The author aske
 
 A guest's cart, registration, login and merge; the wishlist; address, courier, preview; the same checkout sent twice (one order); `pay` twice (one payment); `fake-pay`; the order paid; "Beli lagi". Then an access token that really expired (one minute): four requests, one refresh, a new token stored. After the logout the old access token got 401, and a used refresh token ended the session at the next restore. It ran in Node with the Keychain as a mock, so it says nothing about the phone.
 
-### To do on a Mac, before the articles go out
+### On the emulator
 
-1. `pnpm install`, then `make up` and `make seed`.
-2. `pnpm --filter @goshop/mobile android` (a new build: five new native modules).
-3. `make test-mobile-checkout`, and `make test-mobile-e2e` for the eight flows of Bab 14, which have never run either.
-4. By hand: the fingerprint switch on the Akun tab; logging in, closing the app and opening it again; airplane mode at launch and while ordering; a `goshop://pembayaran/selesai?order_id=…` link, cold and warm.
-5. With sandbox keys (`APP_PAYMENT_PROVIDER=midtrans`): Snap in the WebView, a card's 3-D Secure page, GoPay.
-6. With the Google client IDs: "Masuk dengan Google".
-7. The same on iOS, where nothing of Bab 13 to 15 has run.
+`scripts/native-check.sh` runs all of it, and passes: the eight flows of Bab 14; the checkout from a guest's cart to a paid order and "Beli lagi"; `goshop://` links with the app open and closed; a launch in airplane mode and the session that comes back with the network; the session in the real Keystore after a forced stop; the fingerprint switch with an enrolled finger; twenty clean launches; and twenty first searches whose cards must be on the screen. On iOS the app builds and starts on a simulator (`native-ios.yml`), without an API.
+
+One launch in an earlier run died with a SIGSEGV on the main thread, with Hermes frames on a fiber stack. It matches react-native-reanimated issue 10960 (GWP-ASan on x86_64 emulators, about 1% of launches). Forty launches after it did not repeat it, so this is a likely cause, not a proven one.
+
+### Still to do by hand
+
+1. With sandbox keys (`APP_PAYMENT_PROVIDER=midtrans`): Snap in the WebView, a card's 3-D Secure page, GoPay.
+2. With the Google client IDs: "Masuk dengan Google".
+3. A payment confirmed with the finger, and one refused with another finger.
+4. iOS: the flows, Keychain, Face ID, links.
+5. A real phone.
 
 ## What the checks changed
 
+- **A product card could stay transparent** (Bab 14): its `entering` fade got stuck while the list's data changed. 17 of 69 first searches showed an empty list, 0 of 41 without the fade.
+- **"Terapkan" was off the screen** (Bab 14): the filter sheet was laid out for its taller snap point.
+- **"Lihat keranjang" appeared below the screen's edge**, so a press on "Tambah ke keranjang" seemed to do nothing. It is beside the button now (`AddToCart.tsx`).
 - **"Periksa lagi" left its own screen.** `unresolved` was derived from the mutation's error, which clears at the next attempt, so the screen fell back to the checkout form, and with the order already placed that form says the cart is empty. It is state of its own now (`usePlaceOrder.ts`).
 
 ## Decisions
@@ -41,7 +48,7 @@ A guest's cart, registration, login and merge; the wishlist; address, courier, p
 - **The buyer's rules moved to `packages/shared`** (order status, shipping choice, error sentences, polling, optimistic cart, the refresh interceptor). They were in `apps/web`; the app needs the same ones, and two copies of "may this order still be paid" would drift. `apps/web` changed its imports only.
 - **Wallets by scheme, pages by https.** The plan spoke of a list of domains. A bank's 3-D Secure page can be on any domain, and Midtrans asks apps to allow it, so the WebView loads every https page and lists the app schemes instead.
 - **No change to the API.** One finish URL, one Google audience, rotation without a grace window (ADR 0005).
-- **`@react-native-google-signin/google-signin` 17.0.0.** Its compatibility with React Native 0.88 is its package metadata's word only, until step 6.
+- **`@react-native-google-signin/google-signin` 17.0.0.** Its compatibility with React Native 0.88 is its package metadata's word plus a build that starts on both platforms; its account sheet has not been opened.
 
 ## Notes
 
@@ -67,5 +74,5 @@ Paths are relative to `apps/mobile` unless they start with another top folder.
 | 11 | Order status and history | `src/features/orders/components/`, `src/features/orders/hooks/useOrderPolling.ts` | `428af09` |
 | 12 | Biometric confirmation | `src/features/confirm/` | `e27a238` |
 | 13 | Network errors | `src/lib/failure.ts`, `src/features/checkout/hooks/usePlaceOrder.ts`, `src/features/checkout/components/UnresolvedOrder.tsx` | `e2ef33b` |
-| 14 | Maestro checkout flow | `.maestro/checkout/`, `scripts/mobile-checkout-e2e.sh` | `615d081` |
+| 14 | Maestro checkout flow | `.maestro/checkout/`, `.maestro/biometrics/`, `scripts/mobile-checkout-e2e.sh`, `scripts/native-check.sh` | `615d081` |
 | 15 | Recap and reorder | `src/features/orders/reorder.ts`, `src/features/orders/components/ReorderButton.tsx` | `428af09` |
