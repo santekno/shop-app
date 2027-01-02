@@ -9,6 +9,7 @@ ui() { adb exec-out uiautomator dump /dev/tty 2>/dev/null; }
 # has <text>: on the screen now, or after another five seconds?
 has() { grep -q "$1" <<<"$(ui)" || { sleep 5; grep -q "$1" <<<"$(ui)"; }; }
 for i in $(seq 1 "$n"); do
+	echo "round $i $(date +%T)"
 	adb shell pm clear com.santekno.goshop >/dev/null
 	adb shell am start -W -n com.santekno.goshop/.MainActivity >/dev/null
 	sleep 3

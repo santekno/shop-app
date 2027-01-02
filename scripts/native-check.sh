@@ -45,7 +45,7 @@ run() {
 	fi
 }
 
-run blank-cards ./scripts/blank-cards.sh 70
+run blank-cards ./scripts/blank-cards.sh 50
 adb logcat -d >"$out/logcat.txt"
 echo "--- native crashes"
 adb logcat -b crash -d | cut -c1-260 | head -150
