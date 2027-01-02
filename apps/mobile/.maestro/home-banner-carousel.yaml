@@ -12,16 +12,19 @@ tags: [bab-14, home]
     start: 90%,26%
     end: 10%,26%
     duration: 300
+- waitForAnimationToEnd
 - assertVisible: "Banner 2 dari 3.*Ponsel dan Aksesoris.*Belanja sekarang"
 - swipe:
     start: 90%,26%
     end: 10%,26%
     duration: 300
+- waitForAnimationToEnd
 - assertVisible: "Banner 3 dari 3.*Kopi Nusantara.*Cicipi kopinya"
 - swipe:
     start: 10%,26%
     end: 90%,26%
     duration: 300
+- waitForAnimationToEnd
 - assertVisible: "Banner 2 dari 3.*"
 # The CTA opens the banner's category on the same screen: the shop window
 # gives way to the filtered list and the category chip appears.
