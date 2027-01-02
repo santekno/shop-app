@@ -62,8 +62,13 @@ export const countActiveFilters = (choice: FilterChoice): number =>
   (choice.category === undefined ? 0 : 1) +
   (choice.sort.value === DEFAULT_SORT.value ? 0 : 1);
 
-/** Two heights: most of the options at once, or all of them. */
-const SNAP_POINTS = ["60%", "90%"];
+/**
+ * One height. The sheet lays its inside out for its tallest snap point, so
+ * with a second, lower one the buttons at the bottom were drawn below the
+ * screen's edge until the buyer dragged the sheet up (found when the
+ * Maestro flow first ran on an emulator).
+ */
+const SNAP_POINTS = ["85%"];
 
 /** A row of the sheet's lists: one option, a radio button. */
 const OPTION_ROW =
@@ -122,7 +127,7 @@ export function FilterSheet({ sheetRef, applied, onApply }: FilterSheetProps) {
         {...props}
         indicatorStyle={{ backgroundColor: colors.border }}
         accessibilityLabel="Pegangan lembar filter"
-        accessibilityHint="Geser ke atas atau ke bawah untuk mengubah tinggi lembar filter"
+        accessibilityHint="Geser ke bawah untuk menutup lembar filter"
       />
     ),
     [colors.border],
@@ -132,6 +137,9 @@ export function FilterSheet({ sheetRef, applied, onApply }: FilterSheetProps) {
     <BottomSheetModal
       ref={sheetRef}
       snapPoints={SNAP_POINTS}
+      // On by default, and it adds a snap point of its own: the height of
+      // the content.
+      enableDynamicSizing={false}
       enablePanDownToClose
       backdropComponent={renderBackdrop}
       backgroundStyle={{ backgroundColor: colors.card }}

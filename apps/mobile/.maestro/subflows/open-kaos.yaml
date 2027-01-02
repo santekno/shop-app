@@ -1,0 +1,10 @@
+# From a fresh install to the page of "Kaos Polos Hitam", with Beranda under
+# it. By link, not by touch: it is the last card of the featured row, off
+# the right edge of a phone's screen.
+appId: com.santekno.goshop
+---
+- runFlow: open-home.yaml
+- openLink: goshop://produk/kaos-polos-hitam
+- extendedWaitUntil:
+    visible: "Pilih varian"
+    timeout: 20000

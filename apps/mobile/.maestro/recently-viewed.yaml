@@ -7,12 +7,7 @@ tags: [bab-14, home, product, android]
 - assertNotVisible: "Terakhir dilihat"
 - assertNotVisible:
     id: "recently-viewed"
-- tapOn:
-    text: "Kaos Polos Hitam.*"
-    index: 0
-- extendedWaitUntil:
-    visible: "Pilih varian"
-    timeout: 15000
+- runFlow: subflows/open-kaos.yaml
 - back
 - extendedWaitUntil:
     visible: "Produk unggulan"
