@@ -5,9 +5,11 @@ appId: com.santekno.goshop
 - launchApp:
     clearState: true
     stopApp: true
+# Long: an emulator on a shared machine now and then takes half a minute to
+# start the app's process at all.
 - extendedWaitUntil:
     visible: "GoShop"
-    timeout: 30000
+    timeout: 90000
 - extendedWaitUntil:
     visible: "Produk unggulan"
-    timeout: 30000
+    timeout: 90000
