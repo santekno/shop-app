@@ -3,12 +3,15 @@
 # followed by a typed search, the moments at which the Maestro flows once
 # found a row of products missing: the cards mount while data still changes.
 set -uo pipefail
+# An adb call can hang for good; a round without an answer does not count.
+adb() { timeout 40 adb "$@"; }
 n=${1:-60} blank=0 invalid=0
 card='content-desc="Kopi Arabika Gayo 250 g, Rp'
 ui() { adb exec-out uiautomator dump /dev/tty 2>/dev/null; }
 # has <text>: on the screen now, or after another five seconds?
 has() { grep -q "$1" <<<"$(ui)" || { sleep 5; grep -q "$1" <<<"$(ui)"; }; }
 for i in $(seq 1 "$n"); do
+	echo "round $i, $(date +%T)"
 	adb shell pm clear com.santekno.goshop >/dev/null
 	adb shell am start -W -n com.santekno.goshop/.MainActivity >/dev/null
 	sleep 3
