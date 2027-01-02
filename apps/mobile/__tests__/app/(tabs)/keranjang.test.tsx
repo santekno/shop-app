@@ -145,6 +145,10 @@ describe("the product page", () => {
       json({ data: cartOf(cartLine()) }),
     );
     await press("Tambah ke keranjang");
+    // Beside the button, which now offers one more.
+    expect(
+      await screen.findByRole("button", { name: "Tambah lagi" }),
+    ).toBeEnabled();
     await press("Lihat keranjang");
     await waitFor(() => {
       expect(app.getPathname()).toBe("/keranjang");
