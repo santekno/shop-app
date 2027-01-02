@@ -15,6 +15,7 @@ adb install -r "$apk" || exit 1
 # the app in every flow of one run.
 adb shell settings put global hide_error_dialogs 1
 sleep 30
+adb shell am force-stop com.google.android.apps.nexuslauncher
 adb logcat -c
 
 run() {
@@ -70,7 +71,27 @@ biometrics() {
 }
 run biometrics biometrics
 
+# A crash at launch is rare and would hide behind a retry: open the app many
+# times on empty storage, and count. (One known cause is not ours: GWP-ASan on
+# x86_64 emulators, react-native-reanimated issue 10960.)
+launches() {
+	local i died=0
+	adb logcat -b crash -c
+	for i in $(seq 1 "${LAUNCHES:-20}"); do
+		adb shell pm clear com.santekno.goshop >/dev/null
+		adb shell am start -W -n com.santekno.goshop/.MainActivity >/dev/null
+		sleep 5
+		adb shell pidof com.santekno.goshop >/dev/null || { died=$((died + 1)); echo "launch $i: the app is gone"; }
+	done
+	echo "$died of ${LAUNCHES:-20} launches died"
+	[ "$died" -eq 0 ]
+}
+run launches launches
+run blank-cards ./scripts/blank-cards.sh 20
+
 adb logcat -d >"$out/logcat.txt"
+echo "--- native crashes"
+adb logcat -b crash -d | cut -c1-260 | head -150
 echo "--- crashes and JavaScript errors"
 grep -E 'FATAL EXCEPTION|ReactNativeJS.*(Error|Warning)|AndroidRuntime: ' "$out/logcat.txt" | head -40
 
