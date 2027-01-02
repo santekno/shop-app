@@ -1,11 +1,14 @@
 import { useId, useMemo } from "react";
 import Link from "next/link";
-import { checkoutProblems, isApiError } from "@goshop/shared";
-import { ORDERS_PATH } from "@/features/orders/paths.ts";
+import {
+  checkoutErrorMessage,
+  checkoutProblems,
+  isApiError,
+} from "@goshop/shared";
 import type { CartLine } from "@goshop/shared";
+import { ORDERS_PATH } from "@/features/orders/paths.ts";
 import { Button } from "@/components/ui/Button.tsx";
 import { FormAlert } from "@/components/ui/FormAlert.tsx";
-import { checkoutErrorMessage } from "../checkout-errors.ts";
 import { CheckoutProblemList } from "./CheckoutProblemList.tsx";
 
 interface PlaceOrderProps {

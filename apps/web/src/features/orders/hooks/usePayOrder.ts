@@ -1,31 +1,17 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { ApiError, addPaymentInfoEvent, payOrder } from "@goshop/shared";
+import {
+  ApiError,
+  addPaymentInfoEvent,
+  isMidtransUrl,
+  payOrder,
+} from "@goshop/shared";
 import type { Order, PaymentSession } from "@goshop/shared";
 import { track } from "@/lib/analytics.ts";
 import { useSession } from "@/features/auth/session-context.ts";
 import { setNavigationState } from "@/lib/navigation-state.ts";
 import { paymentPath } from "../paths.ts";
 import { rememberPaymentReturn } from "../payment-state.ts";
-
-/**
- * Whether `url` is a Midtrans page the buyer may be sent to: HTTPS, on
- * midtrans.com or one of its subdomains (app.sandbox.midtrans.com in the
- * sandbox). The URL comes from our own API, which got it from Midtrans;
- * checking it anyway means a bad row or a bug can never turn "Bayar" into
- * a redirect to another site.
- */
-export const isMidtransUrl = (url: string): boolean => {
-  try {
-    const { protocol, hostname } = new URL(url);
-    return (
-      protocol === "https:" &&
-      (hostname === "midtrans.com" || hostname.endsWith(".midtrans.com"))
-    );
-  } catch {
-    return false;
-  }
-};
 
 /**
  * What `pay` needs to know about the order: its id and code, and (for

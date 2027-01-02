@@ -43,6 +43,32 @@ if (isProduction) {
   }
 }
 
+// Google sign-in on iOS comes back to the app through a URL scheme: the iOS
+// client ID with its parts reversed. Without one the plugin stays out, and
+// so does the button (src/features/auth/google.ts).
+const GOOGLE_SUFFIX = ".apps.googleusercontent.com";
+const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? "";
+if (googleIosClientId !== "" && !googleIosClientId.endsWith(GOOGLE_SUFFIX)) {
+  throw new Error(
+    `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID must end with ${GOOGLE_SUFFIX}`,
+  );
+}
+const googlePlugin: [string, { iosUrlScheme: string }][] =
+  googleIosClientId === ""
+    ? []
+    : [
+        [
+          "@react-native-google-signin/google-signin",
+          {
+            iosUrlScheme: `com.googleusercontent.apps.${googleIosClientId.slice(0, -GOOGLE_SUFFIX.length)}`,
+          },
+        ],
+      ];
+
+// What iOS shows when the app first asks for Face ID.
+const FACE_ID_REASON =
+  "GoShop memakai Face ID untuk mengonfirmasi pembayaran Anda.";
+
 const config: ExpoConfig = {
   name: "GoShop",
   slug: "goshop",
@@ -93,6 +119,16 @@ const config: ExpoConfig = {
   },
   plugins: [
     "expo-router",
+    // The refresh token's store. The plugin also keeps its values out of
+    // Android's Auto Backup: restored on another phone they could not be
+    // decrypted. Both plugins write the same Face ID text in Info.plist,
+    // so both are given ours; otherwise the later one puts its default.
+    [
+      "expo-secure-store",
+      { faceIDPermission: FACE_ID_REASON, configureAndroidBackup: true },
+    ],
+    ["expo-local-authentication", { faceIDPermission: FACE_ID_REASON }],
+    ...googlePlugin,
     "expo-status-bar",
     [
       "expo-build-properties",

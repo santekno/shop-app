@@ -2,6 +2,8 @@
 
 Bab 7 teaches the JavaScript and TypeScript that the GoShop web code uses every day. This note is the map: what changes when you come from Go, and where each idea lives in the code.
 
+> **Moved in Bab 15.** The storefront's rules that have nothing to do with a browser now live in `packages/shared`, because the mobile app follows them too: `features/auth/auth-client.ts` is `packages/shared/src/api/auth-client.ts`, and `auth-errors`, `cart-errors`, `optimistic-cart`, `checkout-errors`, `shipping`, `order-status`, `payment-errors`, `payment-polling` and `lib/error-message` are in `packages/shared/src/rules/`. The sections below name the paths as they were in their own chapter.
+
 ## The mental model
 
 | Go | JavaScript / TypeScript | What it means in GoShop |

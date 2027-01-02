@@ -1,18 +1,21 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { FlashList } from "@shopify/flash-list";
 import type { ListRenderItem } from "@shopify/flash-list";
+import { router } from "expo-router";
 import { View } from "react-native";
 import type { Product } from "@goshop/shared";
 
 import {
+  EmptyResult,
   EmptyState,
   ErrorState,
   LoadingState,
 } from "@/components/StatusMessage";
+import { loginHref } from "@/features/auth/return-to";
 import { ProductCard } from "@/features/catalog/components/ProductCard";
 import { openProduct } from "@/features/catalog/open-product";
 import { SIGN_IN_MESSAGE } from "../messages";
-import { isSignedIn, wishlistListQuery } from "../hooks/useWishlist";
+import { useIsSignedIn, wishlistListQuery } from "../hooks/useWishlist";
 
 // Outside the component, like ProductList's: a stable renderItem keeps
 // memo(ProductCard) effective.
@@ -31,13 +34,21 @@ const productKey = (product: Product) => product.id;
  * is refetched (onSettled), so an accidental tap can be undone.
  */
 export function WishlistScreenView() {
-  const signedIn = isSignedIn();
+  const signedIn = useIsSignedIn();
   const query = useInfiniteQuery(wishlistListQuery(signedIn));
 
   if (!signedIn) {
     return (
       <View className="flex-1 items-center justify-center">
-        <EmptyState message={`${SIGN_IN_MESSAGE}.`} />
+        <EmptyResult
+          title={SIGN_IN_MESSAGE}
+          action={{
+            label: "Masuk",
+            onPress: () => {
+              router.push(loginHref("/wishlist"));
+            },
+          }}
+        />
       </View>
     );
   }

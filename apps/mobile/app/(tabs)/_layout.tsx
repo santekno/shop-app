@@ -16,6 +16,7 @@ import { View } from "react-native";
 import type { ColorValue } from "react-native";
 
 import { Icon, type IconName } from "@/components/Icon";
+import { useCartCount } from "@/features/cart/hooks/useCart";
 import { ConnectionBanner } from "@/features/connection/ConnectionBanner";
 
 // The icon for one tab: filled when it is selected, outlined otherwise,
@@ -39,6 +40,7 @@ const renderTabBar = (props: BottomTabBarProps) => (
 );
 
 export default function TabsLayout() {
+  const count = useCartCount();
   return (
     <Tabs
       tabBar={renderTabBar}
@@ -65,7 +67,18 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="keranjang"
-        options={{ title: "Keranjang", tabBarIcon: tabIcon("keranjang") }}
+        options={{
+          title: "Keranjang",
+          tabBarIcon: tabIcon("keranjang"),
+          // Units, not lines, as on the website. No badge for an empty
+          // cart. A screen reader does not read the badge, so the label says
+          // it, in the navigator's own pattern.
+          tabBarBadge: count === 0 ? undefined : count > 99 ? "99+" : count,
+          tabBarAccessibilityLabel:
+            count === 0
+              ? undefined
+              : `Keranjang, ${String(count)} barang, tab, 3 of 4`,
+        }}
       />
       <Tabs.Screen
         name="akun"

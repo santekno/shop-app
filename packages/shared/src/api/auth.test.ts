@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   WEB_CLIENT_HEADERS,
+  googleLogin,
   login,
+  logout,
+  refreshTokens,
   register,
   webClientHeaders,
   webLogin,
@@ -370,5 +373,52 @@ describe("the web session calls on a client that omits cookies", () => {
     );
     await login(api, { email: "b@example.com", password: "x" });
     expect(init()?.credentials).toBe("omit");
+  });
+});
+
+describe("the token pair in the body (the mobile app, Bab 15)", () => {
+  const pair = () => Response.json({ data: tokens });
+  const sent = (init: RequestInit | undefined) =>
+    typeof init?.body === "string"
+      ? (JSON.parse(init.body) as unknown)
+      : undefined;
+
+  it("refreshTokens sends the refresh token and returns the new pair", async () => {
+    const { api, call } = setup(pair);
+
+    await expect(refreshTokens(api, "old")).resolves.toEqual(tokens);
+    const [url, init] = call();
+    expect(url).toBe("http://api.test/v1/auth/refresh");
+    expect(init?.method).toBe("POST");
+    expect(sent(init)).toEqual({ refresh_token: "old" });
+  });
+
+  it("refreshTokens is sent once, even when the answer is a 503", async () => {
+    const { api, fetchMock } = setup(() => errorBody(503, "UNAVAILABLE"));
+
+    await expect(refreshTokens(api, "old")).rejects.toSatisfy((error) =>
+      isApiError(error),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("logout sends the refresh token and accepts a 204", async () => {
+    const { api, call } = setup(() => new Response(null, { status: 204 }));
+
+    await expect(logout(api, "old")).resolves.toBeUndefined();
+    const [url, init] = call();
+    expect(url).toBe("http://api.test/v1/auth/logout");
+    expect(sent(init)).toEqual({ refresh_token: "old" });
+  });
+
+  it("googleLogin sends the ID token", async () => {
+    const { api, call } = setup(pair);
+
+    await expect(googleLogin(api, { id_token: "jwt" })).resolves.toEqual(
+      tokens,
+    );
+    const [url, init] = call();
+    expect(url).toBe("http://api.test/v1/auth/google");
+    expect(sent(init)).toEqual({ id_token: "jwt" });
   });
 });

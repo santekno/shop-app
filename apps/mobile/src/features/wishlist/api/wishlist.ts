@@ -4,11 +4,11 @@
 // shared functions make. Moving them into packages/shared is
 // frontend-engineer's call (reported).
 //
-// Every request reads the token from the seam at the moment it is sent
-// (auth-seam.ts) and puts it in that request's Authorization header only.
-import type { ProductList } from "@goshop/shared";
+// Every request goes through `authApi`, which adds the buyer's token and
+// refreshes it when it must (Bab 15). Without a buyer nothing is sent.
+import type { ApiClient, ProductList } from "@goshop/shared";
 
-import { api } from "@/lib/api";
+import { authApi } from "@/features/auth/session";
 import { getAccessToken } from "../auth-seam";
 import { SignInRequiredError } from "../messages";
 
@@ -18,10 +18,10 @@ export const WISHLIST_PAGE_SIZE = 100;
 /** 200 products at 100 a page is 2 pages; one spare against a bigger limit. */
 const MAX_PAGES = 3;
 
-const authHeaders = (): { Authorization: string } => {
-  const token = getAccessToken();
-  if (token === null) throw new SignInRequiredError();
-  return { Authorization: `Bearer ${token}` };
+/** The buyer's client, or an error that says to log in first. */
+const buyerApi = (): ApiClient => {
+  if (getAccessToken() === null) throw new SignInRequiredError();
+  return authApi;
 };
 
 const itemPath = (slug: string) =>
@@ -33,9 +33,8 @@ export const fetchWishlistPage = (
   signal?: AbortSignal,
   limit = 20,
 ): Promise<ProductList> =>
-  api.request<ProductList>("/v1/me/wishlist", {
+  buyerApi().request<ProductList>("/v1/me/wishlist", {
     query: { cursor: cursor ?? undefined, limit },
-    headers: authHeaders(),
     signal,
   });
 
@@ -66,16 +65,14 @@ export const fetchWishlistSlugs = async (
 
 /** PUT /v1/me/wishlist/{slug}: 204, idempotent; 409 when the list is full. */
 export const addToWishlist = async (slug: string): Promise<void> => {
-  await api.request<undefined>(itemPath(slug), {
+  await buyerApi().request<undefined>(itemPath(slug), {
     method: "PUT",
-    headers: authHeaders(),
   });
 };
 
 /** DELETE /v1/me/wishlist/{slug}: 204, idempotent. */
 export const removeFromWishlist = async (slug: string): Promise<void> => {
-  await api.request<undefined>(itemPath(slug), {
+  await buyerApi().request<undefined>(itemPath(slug), {
     method: "DELETE",
-    headers: authHeaders(),
   });
 };

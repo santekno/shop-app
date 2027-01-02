@@ -1,12 +1,7 @@
-// The Keranjang tab, at /keranjang (the storefront's path too). A
-// placeholder until the cart arrives in the app.
-import { ScreenPlaceholder } from "@/components/ScreenPlaceholder";
+// The Keranjang tab, at /keranjang (the storefront's path too): the guest's
+// cart or the logged-in buyer's (src/features/cart).
+import { CartView } from "@/features/cart/components/CartView";
 
 export default function CartScreen() {
-  return (
-    <ScreenPlaceholder
-      title="Keranjang"
-      message="Keranjang belanja Anda akan tampil di sini."
-    />
-  );
+  return <CartView />;
 }

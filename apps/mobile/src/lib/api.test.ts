@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import { listCategories } from "@goshop/shared";
 
 import { apiError, fakeApi, json, networkDown } from "@/test/fake-api";
-import { api, authApi } from "./api";
+import { api } from "./api";
 
 afterEach(() => {
   jest.useRealTimers();
@@ -74,9 +74,5 @@ describe("api: the guest client", () => {
     await jest.advanceTimersByTimeAsync(300 + 10_000);
     expect(fakeApi.requests()).toHaveLength(2);
     await expect(failure).resolves.toMatchObject({ code: "CLIENT_TIMEOUT" });
-  });
-
-  it("is also the buyer's client until sign-in arrives", () => {
-    expect(authApi).toBe(api);
   });
 });

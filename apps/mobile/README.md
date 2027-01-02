@@ -897,7 +897,7 @@ The schemas were also run through the phone's toolchain: a temporary entry that 
 ### Decisions
 
 - **`credentials` is a client option, not a platform check.** `createApiClient({ credentials })` sets the cookie policy of every request the client sends; a request that names its own still wins (the web session calls keep `"include"`). Left out, the request carries no `credentials` at all and `fetch` decides, so the storefront and the dashboard behave exactly as before. The app passes `"omit"`: it sends a bearer token and never wants a cookie sent or stored, whatever a server might set.
-- **One guest client, and a named seam for the token.** `api` is every request without a buyer. `authApi` is what the buyer's own endpoints (cart, orders, `/v1/me`) will use; today it is `api` itself, and Bab 15 replaces that one line with a client that adds `Authorization: Bearer` from `expo-secure-store`, the decorator `apps/web/src/features/auth/auth-client.ts` already is.
+- **One guest client, and a named seam for the token.** `api` is every request without a buyer. `authApi` is what the buyer's own endpoints (cart, orders, `/v1/me`) will use; in this chapter it was `api` itself; since Bab 15 it is in `src/features/auth/session.ts`, a client that adds `Authorization: Bearer` from `expo-secure-store`, the decorator `apps/web/src/features/auth/auth-client.ts` already is.
 - **10 s per attempt and one retry**, not the web's 5 s and two. A phone on a cellular network can take seconds to wake its radio and reach the API; a request cut off just before its answer has to be waited for again. The worst case stays close to the web's: 10 + 0.3 + 10 ≈ 20 s against 3 × 5 + 0.9 ≈ 16 s.
 - **Twenty products per page** (`CATALOG_PAGE_SIZE`): two columns of ten rows fill a tall screen with room for the next page to load before the buyer reaches the end. `ProductListFilters` is the API's query without the cursor, the same type the web's infinite query uses, because the cursor belongs to paging, not to the filters.
 - **The package is imported from its TypeScript source**, as the web apps do. There is no build step for `packages/shared`: Metro transforms its `.ts` files with the app's Babel preset, so a change there reloads the app like a change to its own files.
@@ -918,15 +918,15 @@ Before adding anything to the package, ask whether it runs unchanged in a browse
 
 Paths are relative to `apps/mobile`; those starting with `packages/` or `apps/` are from the repository root.
 
-| Concept                                         | Where to read it                                                          |
-| ----------------------------------------------- | ------------------------------------------------------------------------- |
-| The workspace dependency                        | `package.json` (`"@goshop/shared": "workspace:*"`)                        |
-| The app's API clients and the Bab 15 token seam | `src/lib/api.ts`                                                          |
-| The catalog's product list, for artikel 06      | `src/features/catalog/api/products.ts`                                    |
-| The client option that sets the cookie policy   | `packages/shared/src/api/client.ts` (`ApiClientConfig.credentials`)       |
-| The web session that stays web-only             | `packages/shared/src/api/auth.ts` (`webLogin`, `webRefresh`, `webLogout`) |
-| The globals Expo installs on the phone          | `node_modules/expo/src/winter/runtime.native.ts`                          |
-| The web's token decorator the seam will mirror  | `apps/web/src/features/auth/auth-client.ts`                               |
+| Concept                                        | Where to read it                                                          |
+| ---------------------------------------------- | ------------------------------------------------------------------------- |
+| The workspace dependency                       | `package.json` (`"@goshop/shared": "workspace:*"`)                        |
+| The app's guest API client                     | `src/lib/api.ts`                                                          |
+| The catalog's product list, for artikel 06     | `src/features/catalog/api/products.ts`                                    |
+| The client option that sets the cookie policy  | `packages/shared/src/api/client.ts` (`ApiClientConfig.credentials`)       |
+| The web session that stays web-only            | `packages/shared/src/api/auth.ts` (`webLogin`, `webRefresh`, `webLogout`) |
+| The globals Expo installs on the phone         | `node_modules/expo/src/winter/runtime.native.ts`                          |
+| The web's token decorator the seam will mirror | `apps/web/src/features/auth/auth-client.ts`                               |
 
 ## Debugging dengan React Native DevTools (artikel 13)
 
@@ -1233,4 +1233,71 @@ Home shows a "Terakhir dilihat" row under "Produk unggulan": the products the bu
 - Artikel 13: Reanimated heart pop, card press scale and list fade-in, all off with reduced motion.
 - Artikel 14: a dev-only perf harness; one heart re-render per tap instead of one per card.
 - Artikel 15: recently viewed, persisted on the phone with no PII and no token.
-- Still for Bab 15: sign-in (the `auth-seam` returns `null` until then) and `expo-secure-store` for tokens.
+- Sign-in came in Bab 15 (below): the `auth-seam` reads the session now.
+
+# Bab 15: auth, keranjang dan checkout di mobile
+
+The buyer's half of the app. Sections are short here; each file named explains its own choices.
+
+## Route terproteksi (artikel 01)
+
+- `app/(pembeli)/` holds the buyer's own routes: `checkout`, `alamat`, `pesanan`, `pesanan/[id]` with its `pembayaran` and `bayar`, and `pembayaran/selesai`. The group adds nothing to the address.
+- Each route file wraps its screen in `RequireSession` (`src/features/auth/components/`), which waits while the session is being restored, sends a guest to `/masuk?kembali=<here>`, and otherwise hands the buyer's id to the screen.
+- **Why not `Stack.Protected`:** it removes the routes while the guard is false, so a link to `/checkout` falls back to the anchor and the way back is lost. **Why no `_layout.tsx` with a guard in the group:** a stack inside the root stack starts without a back button. The price of a wrapper is that a new file can forget it, so `__tests__/app/(pembeli)/guard.test.tsx` reads the folder and opens every route as a guest.
+- `kembali` is checked against an allow-list of our own screens (`return-to.ts`): it comes from a link anyone can write.
+
+## Form login dan daftar (artikel 02)
+
+- React Hook Form with the storefront's Zod schemas. A phone has no DOM to read values from, so `FormTextField` uses `useController`; only the field being typed in re-renders.
+- The API's field errors land under the field, in Indonesian (`apiFieldErrors`, `packages/shared`), anything else above the button.
+- `ANSWER_NOW` (`src/lib/mutation-options.ts`): an action the buyer waits for fails at once without a network instead of pausing. `gcTime: 0` on the login and register mutations drops the password from the mutation cache.
+
+## Token dan refresh (artikel 03 dan 04)
+
+| What             | Where                                                                    |
+| ---------------- | ------------------------------------------------------------------------ |
+| Access token     | memory, `session-manager.ts`                                             |
+| Refresh token    | `expo-secure-store`, this device only, out of Android's backups          |
+| Guest cart token | AsyncStorage (`cart-store.ts`): it opens an anonymous cart, nothing else |
+
+- The new refresh token is written **before** the pair is used. If the phone refuses to write it, the old one is deleted: presenting a used token would revoke the session.
+- One refresh at a time, and every token operation runs through one queue. The interceptor is the web's (`createAuthClient`, now in `packages/shared`).
+- iOS keeps Keychain items when the app is deleted. A marker in AsyncStorage, which is deleted with the app, tells a fresh installation to drop what it finds.
+- A launch without a network leaves the buyer `unconfirmed`, not logged out; the restore runs again when the network returns (`src/lib/session-wiring.ts`).
+- **Accepted:** when the API rotated the token and only the answer was lost, the buyer logs in again. A grace window would weaken the theft detection of ADR 0005.
+- Logging out works offline and removes the wishlist, the buyer's cart, addresses, orders and "Terakhir dilihat" from the phone.
+
+## Login Google (artikel 05)
+
+- `@react-native-google-signin/google-signin`, asked for an ID token meant for the API's own `GOOGLE_CLIENT_ID` (`webClientId`), so the API did not change.
+- Needed in Google Cloud: the web client, an Android client (package `com.santekno.goshop` and the signing certificate's SHA-1) and an iOS client. Variables: `.env.example`. Without them, and in Expo Go, the button is not drawn.
+
+## Keranjang dan merge (artikel 06 dan 07)
+
+- Zustand with `persist` holds the guest cart's **token**. The cart is server data and lives in TanStack Query.
+- All writes share one mutation `scope`: two quick first adds would otherwise create two carts. An add waits for the restored session and for AsyncStorage (`cartTokenReady`).
+- The merge runs inside the login, before the screens hear of the session, so the badge changes once. A merge that could not reach the API keeps the token and tries again at the next launch.
+
+## Checkout (artikel 08)
+
+- One screen; the state is what the buyer picked, and the address in use, the valid courier and the body are derived (`shipping.ts`, `packages/shared`).
+- Every amount is the API's. There is no arithmetic in the app.
+
+## Pembayaran dan deep link (artikel 09 dan 10)
+
+- `/pesanan/[id]/bayar` shows Snap's `redirect_url` in a WebView. The URL is not a route parameter: a link could otherwise show any page under GoShop's header.
+- `originWhitelist={["*"]}` sends every address to `payment-navigation.ts`. With the default, the WebView hands unknown schemes to the system before asking.
+- https pages load (a bank's 3-D Secure page can be on any domain), wallet schemes go to their app, the rest is ignored.
+- The API keeps one finish URL, the storefront's. An open payment is answered again with the same transaction, so a finish URL per platform would be wrong for a buyer who starts on the web and goes on in the app. The app recognises the path and closes the page; the storefront's finish page offers "Buka di aplikasi" (`goshop://pembayaran/selesai?order_id=…`).
+- **A URL never means paid.** `PaymentView` asks the API.
+
+## Pesanan, biometrik, jaringan (artikel 11 sampai 13)
+
+- The history is an infinite list; the payment screen polls on the web's schedule and stops in the background, because "focused" is `AppState` here.
+- The fingerprint (`src/features/confirm`) is a second look before paying, off until the buyer turns it on. It is not a security boundary: the API never hears of it.
+- `failureKind` (`src/lib/failure.ts`) tells four situations apart: offline, no answer, server, refused. After "no answer" to `POST /v1/checkout` the order may exist, so the screen says that and offers "Periksa lagi", which repeats the same attempt with the same `Idempotency-Key`.
+
+## Maestro dan "Beli lagi" (artikel 14 dan 15)
+
+- `make test-mobile-e2e` runs the flows in `.maestro`; `make test-mobile-checkout` runs the checkout, whose payment happens in a terminal between two flows (`scripts/mobile-checkout-e2e.sh`).
+- "Beli lagi" adds the old lines one by one. A line that cannot be bought is reported with its reason; quantities are never lowered silently, and prices are today's.

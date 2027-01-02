@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it, jest } from "@jest/globals";
+import { afterEach, describe, expect, it } from "@jest/globals";
 
 import { apiError, fakeApi, json } from "@/test/fake-api";
 import { product, productPage } from "@/test/fixtures";
+import { signIn, signOut } from "@/test/session";
 import { SignInRequiredError } from "../messages";
 import {
   WISHLIST_PAGE_SIZE,
@@ -11,18 +12,7 @@ import {
   removeFromWishlist,
 } from "./wishlist";
 
-jest.mock("../auth-seam", () => ({
-  getAccessToken: jest.fn(() => null),
-}));
-import { getAccessToken } from "../auth-seam";
-
-const token = (value: string | null) => {
-  jest.mocked(getAccessToken).mockReturnValue(value);
-};
-
-afterEach(() => {
-  token(null);
-});
+afterEach(signOut);
 
 describe("the wishlist requests, signed out", () => {
   it("send nothing and throw SignInRequiredError", async () => {
@@ -44,7 +34,7 @@ describe("the wishlist requests, signed out", () => {
 
 describe("the wishlist requests, signed in", () => {
   it("fetchWishlistPage sends the bearer token, the cursor and the limit", async () => {
-    token("tok-123");
+    await signIn();
     fakeApi.on("GET", "/v1/me/wishlist", () =>
       json(productPage([product("Kaos")], "c2")),
     );
@@ -56,12 +46,12 @@ describe("the wishlist requests, signed in", () => {
     expect(request?.url.searchParams.get("cursor")).toBe("c1");
     expect(request?.url.searchParams.get("limit")).toBe("50");
     expect(new Headers(request?.init.headers).get("Authorization")).toBe(
-      "Bearer tok-123",
+      "Bearer access-1",
     );
   });
 
   it("fetchWishlistPage asks for 20 and no cursor by default", async () => {
-    token("t");
+    await signIn();
     fakeApi.on("GET", "/v1/me/wishlist", () => json(productPage([])));
 
     await fetchWishlistPage(null);
@@ -72,7 +62,7 @@ describe("the wishlist requests, signed in", () => {
   });
 
   it("fetchWishlistSlugs pages through at 100 a page and keeps the slugs in order", async () => {
-    token("t");
+    await signIn();
     expect(WISHLIST_PAGE_SIZE).toBe(100);
     fakeApi.on("GET", "/v1/me/wishlist", ({ url }) =>
       url.searchParams.get("cursor") === null
@@ -94,7 +84,7 @@ describe("the wishlist requests, signed in", () => {
   });
 
   it("fetchWishlistSlugs stops after three pages even if the server keeps offering more", async () => {
-    token("t");
+    await signIn();
     fakeApi.on("GET", "/v1/me/wishlist", ({ url }) =>
       json(
         productPage(
@@ -111,7 +101,7 @@ describe("the wishlist requests, signed in", () => {
   });
 
   it("addToWishlist is PUT /v1/me/wishlist/{slug} with the token", async () => {
-    token("tok");
+    await signIn();
     fakeApi.on(
       "PUT",
       "/v1/me/wishlist/kaos-polos",
@@ -122,12 +112,12 @@ describe("the wishlist requests, signed in", () => {
 
     const [request] = fakeApi.requests("PUT", "/v1/me/wishlist/kaos-polos");
     expect(new Headers(request?.init.headers).get("Authorization")).toBe(
-      "Bearer tok",
+      "Bearer access-1",
     );
   });
 
   it("removeFromWishlist is DELETE /v1/me/wishlist/{slug}, with the slug encoded", async () => {
-    token("tok");
+    await signIn();
     fakeApi.on(
       "DELETE",
       "/v1/me/wishlist/a%20b",
@@ -140,7 +130,7 @@ describe("the wishlist requests, signed in", () => {
   });
 
   it("a 409 from the server rejects with its code", async () => {
-    token("tok");
+    await signIn();
     fakeApi.on("PUT", "/v1/me/wishlist/x", () =>
       apiError(409, "WISHLIST_LIMIT_REACHED"),
     );

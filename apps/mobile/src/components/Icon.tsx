@@ -121,6 +121,14 @@ const SHAPES = {
       <Path d="m6 6 12 12" />
     </>
   ),
+  // minus and plus: the cart's stepper
+  kurang: <Path d="M5 12h14" />,
+  tambah: (
+    <>
+      <Path d="M5 12h14" />
+      <Path d="M12 5v14" />
+    </>
+  ),
 } satisfies Record<string, ReactElement>;
 
 export type IconName = keyof typeof SHAPES;

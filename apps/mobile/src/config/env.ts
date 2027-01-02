@@ -24,3 +24,23 @@ const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL?.trim() ?? "";
 export const apiUrl = (
   configuredApiUrl === "" ? LOCAL_API_URL : configuredApiUrl
 ).replace(/\/+$/, "");
+
+/** A variable that may be empty: an empty value counts as unset. */
+const optional = (value: string | undefined): string | undefined => {
+  const trimmed = value?.trim() ?? "";
+  return trimmed === "" ? undefined : trimmed;
+};
+
+// Google sign-in (Bab 15 artikel 05). Client IDs are public by design. The
+// web one is the API's GOOGLE_CLIENT_ID, the audience of the ID token; the
+// iOS one names this app to Google. Android has no variable: Google knows
+// that app by its package name and signing certificate.
+
+/** The API's Google client. Unset turns Google sign-in off in the app. */
+export const googleWebClientId = optional(
+  process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+);
+/** The app's own iOS client; app.config.ts makes its URL scheme. */
+export const googleIosClientId = optional(
+  process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
+);

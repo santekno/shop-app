@@ -13,20 +13,14 @@ import { dismissNotice, useNotice } from "@/lib/notice";
 import { apiError, fakeApi, json } from "@/test/fake-api";
 import { product, productPage } from "@/test/fixtures";
 import { renderHookWithProviders } from "@/test/render";
-import { getAccessToken } from "../auth-seam";
+import { signIn, signOut } from "@/test/session";
 import {
-  isSignedIn,
+  useIsSignedIn,
   useIsWishlisted,
   useToggleWishlist,
   wishlistIdsQuery,
   wishlistListQuery,
 } from "./useWishlist";
-
-jest.mock("../auth-seam", () => ({ getAccessToken: jest.fn(() => null) }));
-
-const signIn = (token: string | null) => {
-  jest.mocked(getAccessToken).mockReturnValue(token);
-};
 
 const savedSlugs = (...names: string[]) => {
   fakeApi.on("GET", "/v1/me/wishlist", () =>
@@ -48,17 +42,18 @@ beforeEach(() => {
   announced().mockClear();
 });
 
-afterEach(() => {
-  signIn(null);
+afterEach(async () => {
+  await signOut();
   dismissNotice();
   jest.restoreAllMocks();
 });
 
-describe("isSignedIn", () => {
-  it("is true only when the seam hands out a token", () => {
-    expect(isSignedIn()).toBe(false);
-    signIn("t");
-    expect(isSignedIn()).toBe(true);
+describe("useIsSignedIn", () => {
+  it("follows the session", async () => {
+    const { result } = await renderHookWithProviders(() => useIsSignedIn());
+    expect(result.current).toBe(false);
+    await signIn();
+    expect(result.current).toBe(true);
   });
 });
 
@@ -88,7 +83,7 @@ describe("useIsWishlisted", () => {
   });
 
   it("is true for a slug the server lists, false for another", async () => {
-    signIn("t");
+    await signIn();
     savedSlugs("Kaos");
 
     const yes = await renderHookWithProviders(() => useIsWishlisted("kaos"));
@@ -122,7 +117,7 @@ describe("useToggleWishlist", () => {
   });
 
   it("signed in: saving flips the heart, announces it and PUTs", async () => {
-    signIn("t");
+    await signIn();
     let saved: string[] = [];
     fakeApi.on("GET", "/v1/me/wishlist", () =>
       json(productPage(saved.map((n) => product(n)))),
@@ -152,7 +147,7 @@ describe("useToggleWishlist", () => {
   });
 
   it("signed in: removing DELETEs and announces the removal", async () => {
-    signIn("t");
+    await signIn();
     let saved = ["Kaos"];
     fakeApi.on("GET", "/v1/me/wishlist", () =>
       json(productPage(saved.map((n) => product(n)))),
@@ -180,7 +175,7 @@ describe("useToggleWishlist", () => {
   });
 
   it("a full wishlist (409) puts the heart back and shows the limit", async () => {
-    signIn("t");
+    await signIn();
     fakeApi.on("PUT", "/v1/me/wishlist/kaos", () =>
       apiError(409, "WISHLIST_LIMIT_REACHED"),
     );

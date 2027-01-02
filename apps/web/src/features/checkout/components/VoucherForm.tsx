@@ -3,9 +3,11 @@ import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+  checkoutErrorMessage,
   formatRupiah,
   isApiError,
   previewCheckout,
+  voucherErrorMessage,
   voucherSchema,
 } from "@goshop/shared";
 import type {
@@ -19,10 +21,6 @@ import { FormAlert } from "@/components/ui/FormAlert.tsx";
 import { TextField } from "@/components/ui/TextField.tsx";
 import { useSession } from "@/features/auth/session-context.ts";
 import { checkoutKeys } from "../api/queries.ts";
-import {
-  checkoutErrorMessage,
-  voucherErrorMessage,
-} from "../checkout-errors.ts";
 
 interface VoucherFormProps {
   userId: string;

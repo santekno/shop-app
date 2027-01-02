@@ -84,9 +84,7 @@ describe("the tab bar", () => {
 
     await userEvent.press(tab("Keranjang", 3));
     expect(app.getPathname()).toBe("/keranjang");
-    expect(
-      screen.getByText("Keranjang belanja Anda akan tampil di sini."),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText("Keranjang masih kosong")).toBeOnTheScreen();
 
     await userEvent.press(tab("Kategori", 2));
     expect(app.getPathname()).toBe("/kategori");

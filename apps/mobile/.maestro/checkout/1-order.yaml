@@ -1,0 +1,77 @@
+# A guest fills a cart, logs in on the way to checkout, and places an order.
+# Part one of two: the payment in between happens in a terminal, because the
+# test gateway has no page (scripts/mobile-checkout-e2e.sh runs all of it).
+# EMAIL and PASSWORD name a buyer without orders, addresses or a cart.
+appId: com.santekno.goshop
+name: Checkout, from a guest's cart to an order that waits for payment
+tags: [bab-15, checkout]
+---
+- runFlow: ../subflows/open-home.yaml
+- tapOn:
+    text: "Kaos Polos Hitam.*"
+    index: 0
+- scrollUntilVisible:
+    element: "Tambah ke keranjang"
+- tapOn: "Tambah ke keranjang"
+- extendedWaitUntil:
+    visible: "Lihat keranjang"
+    timeout: 15000
+- tapOn: "Lihat keranjang"
+- tapOn: "Tambah jumlah Kaos Polos Hitam, S"
+- assertVisible: "Jumlah 2"
+- tapOn: "Lanjut ke checkout"
+# A guest: the login screen, and back to checkout with the cart merged.
+- assertVisible: "Belum punya akun\\? Daftar"
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- tapOn: "Kata sandi"
+- inputText: ${PASSWORD}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Alamat baru"
+    timeout: 20000
+- tapOn: "Nama penerima"
+- inputText: "Budi Santoso"
+- tapOn: "Nomor telepon"
+- inputText: "081234567890"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Alamat lengkap"
+- tapOn: "Alamat lengkap"
+- inputText: "Jl. Merdeka 1"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Kota atau kabupaten"
+- tapOn: "Kota atau kabupaten"
+- inputText: "Bandung"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Provinsi"
+- tapOn: "Provinsi"
+- inputText: "Jawa Barat"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Kode pos"
+- tapOn: "Kode pos"
+- inputText: "40111"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Simpan alamat"
+- tapOn: "Simpan alamat"
+- scrollUntilVisible:
+    element: "JNE Reguler.*"
+    timeout: 30000
+- tapOn: "JNE Reguler.*"
+- scrollUntilVisible:
+    element: "Buat pesanan & bayar"
+- extendedWaitUntil:
+    visible:
+      text: "Buat pesanan & bayar"
+      enabled: true
+    timeout: 15000
+- tapOn: "Buat pesanan & bayar"
+# The test gateway: no Midtrans page, straight to the payment screen.
+- extendedWaitUntil:
+    visible: "Menunggu pembayaran\\."
+    timeout: 30000
+- assertVisible: ".*make fake-pay order=GS-.*"

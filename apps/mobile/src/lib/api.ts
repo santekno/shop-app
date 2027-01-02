@@ -2,7 +2,6 @@
 // apps/web and apps/admin use (src/lib/api.ts there), so every endpoint
 // function of the package (listProducts, getProduct, login, …) accepts it.
 import { createApiClient } from "@goshop/shared";
-import type { ApiClient } from "@goshop/shared";
 import { apiUrl } from "@/config/env";
 
 /**
@@ -12,8 +11,8 @@ import { apiUrl } from "@/config/env";
  *   browser's fetch already does that for a cross-origin API, so the web
  *   apps set nothing; Expo's fetch (the app's global fetch) defaults to
  *   "include" and keeps a native cookie jar, so here it is said out loud.
- *   The buyer's session is a bearer token from expo-secure-store (Bab 15),
- *   not the web's httpOnly refresh cookie.
+ *   The buyer's session is a bearer token (src/features/auth/session.ts,
+ *   whose `authApi` wraps this client), not the web's httpOnly cookie.
  * - `timeoutMs: 10_000`, the client's default, twice the web's 5 s: a
  *   phone on a cellular network can take seconds to wake its radio and
  *   reach the API, and a request cut off just before its answer is one
@@ -29,13 +28,3 @@ export const api = createApiClient({
   timeoutMs: 10_000,
   retries: 1,
 });
-
-/**
- * The client for the buyer's own endpoints (cart, orders, /v1/me). The seam
- * for Bab 15: login replaces this line with a client that adds
- * `Authorization: Bearer <token>` (the token read from expo-secure-store)
- * to every request, the same decorator apps/web builds in
- * features/auth/auth-client.ts. Until then there is no token, so it is the
- * guest client; a call that needs a buyer answers 401 UNAUTHORIZED.
- */
-export const authApi: ApiClient = api;

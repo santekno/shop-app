@@ -12,11 +12,13 @@ import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
 import { useColorScheme } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { NoticeHost } from "@/components/NoticeHost";
 import { queryClient } from "@/lib/query-client";
 import { persistOptions } from "@/lib/query-persist";
+import { startSession } from "@/lib/session-wiring";
 import { navigationTheme } from "@/theme/navigation";
 
 // The screen under any other in the root stack. A link that opens the app
@@ -37,7 +39,12 @@ export const unstable_settings = { anchor: "(tabs)" };
 // show their skeletons, not an error; once it is done, a paused mutation
 // is resumed so it does not sit waiting for a trigger that already
 // happened.
+//
+// Bab 15: the stored session is tried once, when the app starts
+// (src/lib/session-wiring.ts). Nothing waits for it: the catalog is public,
+// and the screens that need a buyer wait by themselves (RequireSession).
 export default function RootLayout() {
+  useEffect(() => startSession(), []);
   return (
     <PersistQueryClientProvider
       client={queryClient}
@@ -76,6 +83,39 @@ function ThemedNavigation() {
         {/* The title is replaced by the screen once it knows the product. */}
         <Stack.Screen name="produk/[slug]" options={{ title: "Produk" }} />
         <Stack.Screen name="wishlist" options={{ title: "Wishlist saya" }} />
+        <Stack.Screen name="masuk" options={{ title: "Masuk" }} />
+        <Stack.Screen name="daftar" options={{ title: "Daftar" }} />
+        {/* The routes of app/(pembeli), each behind RequireSession. The
+            group has no layout of its own on purpose: a stack inside this
+            stack would start without a back button. */}
+        <Stack.Screen
+          name="(pembeli)/alamat"
+          options={{ title: "Alamat saya" }}
+        />
+        <Stack.Screen
+          name="(pembeli)/checkout"
+          options={{ title: "Checkout" }}
+        />
+        <Stack.Screen
+          name="(pembeli)/pesanan/index"
+          options={{ title: "Pesanan saya" }}
+        />
+        <Stack.Screen
+          name="(pembeli)/pesanan/[id]/index"
+          options={{ title: "Pesanan" }}
+        />
+        <Stack.Screen
+          name="(pembeli)/pesanan/[id]/pembayaran"
+          options={{ title: "Pembayaran" }}
+        />
+        <Stack.Screen
+          name="(pembeli)/pesanan/[id]/bayar"
+          options={{ title: "Bayar", presentation: "modal" }}
+        />
+        <Stack.Screen
+          name="(pembeli)/pembayaran/selesai"
+          options={{ title: "Pembayaran" }}
+        />
         <Stack.Screen
           name="+not-found"
           options={{ title: "Tidak ditemukan" }}

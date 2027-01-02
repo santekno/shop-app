@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/Button.tsx";
 import { usePayOrder } from "../hooks/usePayOrder.ts";
 import type { PayableOrder } from "../hooks/usePayOrder.ts";
-import { payErrorMessage } from "../payment-errors.ts";
+import { payErrorMessage } from "@goshop/shared";
 
 interface PayButtonProps {
   order: PayableOrder;

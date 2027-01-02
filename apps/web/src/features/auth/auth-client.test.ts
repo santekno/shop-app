@@ -10,12 +10,8 @@ import {
   user,
   webSessionResponse,
 } from "@/test/fake-api.ts";
-import {
-  createAuthClient,
-  withAccessToken,
-  withBearer,
-} from "./auth-client.ts";
-import type { TokenSource } from "./auth-client.ts";
+import { createAuthClient, withAccessToken, withBearer } from "@goshop/shared";
+import type { TokenSource } from "@goshop/shared";
 import { createSessionManager } from "./session-manager.ts";
 
 /** The Authorization header of every request sent, in order. */

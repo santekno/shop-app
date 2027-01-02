@@ -1,6 +1,7 @@
 import type { ApiClient } from "./client.ts";
 import type { EndpointOptions } from "./catalog.ts";
 import type {
+  GoogleLoginRequest,
   LoginRequest,
   RegisterRequest,
   TokenPair,
@@ -41,6 +42,62 @@ export const login = async (
   { signal }: EndpointOptions = {},
 ): Promise<TokenPair> => {
   const response = await api.request<TokenPairDetail>("/v1/auth/login", {
+    method: "POST",
+    body,
+    signal,
+  });
+  return response.data;
+};
+
+/**
+ * POST /v1/auth/refresh: trades a refresh token for a new pair. The token
+ * sent never works again, and sending it a second time revokes the whole
+ * session (ADR 0005), so the caller stores the new one before anything
+ * else and never runs two refreshes at once. Fails with TOKEN_INVALID or
+ * TOKEN_EXPIRED when the session is over. Not retried on a lost answer:
+ * it is a POST, and the client only repeats a GET.
+ */
+export const refreshTokens = async (
+  api: ApiClient,
+  refreshToken: string,
+  { signal }: EndpointOptions = {},
+): Promise<TokenPair> => {
+  const response = await api.request<TokenPairDetail>("/v1/auth/refresh", {
+    method: "POST",
+    body: { refresh_token: refreshToken },
+    signal,
+  });
+  return response.data;
+};
+
+/**
+ * POST /v1/auth/logout: revokes the session of `refreshToken`, access
+ * tokens included. Answers 204 whether or not it was still valid.
+ */
+export const logout = async (
+  api: ApiClient,
+  refreshToken: string,
+  { signal }: EndpointOptions = {},
+): Promise<void> => {
+  await api.request<undefined>("/v1/auth/logout", {
+    method: "POST",
+    body: { refresh_token: refreshToken },
+    signal,
+  });
+};
+
+/**
+ * POST /v1/auth/google: signs in with an ID token the app got from Google
+ * Sign-In. The token must have been issued to the API's own
+ * GOOGLE_CLIENT_ID. Fails with EMAIL_TAKEN (409) when the address already
+ * has a password account, and with NOT_FOUND where Google sign-in is off.
+ */
+export const googleLogin = async (
+  api: ApiClient,
+  body: GoogleLoginRequest,
+  { signal }: EndpointOptions = {},
+): Promise<TokenPair> => {
+  const response = await api.request<TokenPairDetail>("/v1/auth/google", {
     method: "POST",
     body,
     signal,

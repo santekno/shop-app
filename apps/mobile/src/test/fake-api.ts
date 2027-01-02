@@ -166,6 +166,9 @@ export const json = (
     headers: { "Content-Type": "application/json", ...headers },
   });
 
+/** 204 No Content: an answer without a body. */
+export const noContent = (): Response => new Response(null, { status: 204 });
+
 /** The API's error envelope, with the X-Request-ID it sends. */
 export const apiError = (
   status: number,

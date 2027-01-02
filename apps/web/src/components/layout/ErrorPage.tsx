@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/Button.tsx";
 import { useLateHeadingFocus } from "@/hooks/useLateHeadingFocus.ts";
-import { errorRequestId } from "@/lib/error-message.ts";
+import { errorRequestId } from "@goshop/shared";
 import { reportCaughtError } from "@/lib/report-error.ts";
 
 interface ErrorPageProps {

@@ -81,11 +81,11 @@ IT_ENV := POSTGRES_DSN='postgres://goshop:goshop@localhost:5432/goshop?sslmode=d
 	S3_SECRET_KEY=goshop-secret \
 	GOSHOP_API_URL=http://127.0.0.1:8080
 
-.PHONY: help doctor build lint lint-openapi test-unit test-integration test-mobile-e2e docker-build scan verify up down dev-api docs-api \
+.PHONY: help doctor build lint lint-openapi test-unit test-integration test-mobile-e2e test-mobile-checkout docker-build scan verify up down dev-api docs-api \
 	migrate-up migrate-down migrate-new seed seed-large seed-admin seed-loadtest loadtest sqlc sqlc-check expire-orders cleanup-idempotency-keys publish-events reconcile-payments process-images fake-pay dead-tasks requeue-task requeue-dead-tasks gen-types gen-types-check
 
 help: ## List targets
-	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
+	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-21s %s\n", $$1, $$2}'
 
 doctor: ## Check that the required tools are installed
 	./scripts/check-tools.sh
@@ -164,6 +164,11 @@ ifneq ($(wildcard apps/mobile/.maestro),)
 else
 	@echo "test-mobile-e2e: no Maestro flows yet (they arrive in Bab 15)"
 endif
+
+# The flows in .maestro/checkout need a payment in between, so they have a
+# runner of their own; `maestro test` on the folder above does not enter it.
+test-mobile-checkout: ## Maestro checkout flow: order, pay with fake-pay, paid (needs make up, make seed and a running emulator)
+	COMPOSE='$(COMPOSE)' ./scripts/mobile-checkout-e2e.sh
 
 # Rendered API reference, written to a gitignored folder (dist/ is ignored).
 API_DOCS := dist/api-docs/index.html

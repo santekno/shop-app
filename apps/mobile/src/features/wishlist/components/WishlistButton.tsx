@@ -25,8 +25,7 @@ interface WishlistButtonProps {
  * - Touch target: a 36 dp circle with 6 dp of hitSlop each side is 48 dp,
  *   Android's smallest target.
  * - Signed out it is still there and still pressable: the press answers
- *   "Masuk dulu untuk menyimpan wishlist" (Bab 15 adds the sign-in screen
- *   that message will point to).
+ *   "Masuk dulu untuk menyimpan wishlist".
  */
 export function WishlistButton({
   slug,

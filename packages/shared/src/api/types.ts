@@ -28,6 +28,8 @@ export type UserDetail = Schemas["UserDetail"];
 export type RegisterRequest = Schemas["RegisterRequest"];
 /** The body of POST /v1/auth/login. */
 export type LoginRequest = Schemas["LoginRequest"];
+/** The body of POST /v1/auth/google: an ID token from Google Sign-In. */
+export type GoogleLoginRequest = Schemas["GoogleLoginRequest"];
 /** A session's tokens and the account they belong to. */
 export type TokenPair = Schemas["TokenPair"];
 export type TokenPairDetail = Schemas["TokenPairDetail"];

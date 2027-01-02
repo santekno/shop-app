@@ -1,6 +1,6 @@
 import Link from "next/link";
+import { cartErrorMessage } from "@goshop/shared";
 import type { Money } from "@goshop/shared";
-import { cartErrorMessage } from "../cart-errors.ts";
 import { useAddToCart } from "../hooks/useAddToCart.ts";
 import { ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/Button.tsx";

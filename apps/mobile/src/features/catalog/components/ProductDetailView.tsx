@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import type { Product, ProductVariant } from "@goshop/shared";
 
+import { AddToCart } from "@/features/cart/components/AddToCart";
 import { WishlistButton } from "@/features/wishlist/components/WishlistButton";
 import { announceOnIos } from "@/lib/announce";
 import { priceLabel, selectedVariant, stockLabel } from "../variants";
@@ -91,6 +92,8 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
           selectedId={variant?.id}
           onSelect={choose}
         />
+        {/* A new variant is a new button: its message was about the old one. */}
+        <AddToCart key={variant?.id} variant={variant} />
         {product.description !== "" && (
           <View className="gap-1">
             <Text
