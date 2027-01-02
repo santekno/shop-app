@@ -29,6 +29,10 @@ for step in range(40):
     if enrolled():
         print(f"finger enrolled after {step} steps")
         adb("shell", "input", "keyevent", "3")
+        # Key presses took Android out of touch mode, and then it focuses the
+        # first text field of whatever opens next. A tap brings it back.
+        time.sleep(1)
+        adb("shell", "input", "tap", "540", "900")
         sys.exit(0)
     adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
     ui = adb("shell", "cat", "/sdcard/ui.xml")
