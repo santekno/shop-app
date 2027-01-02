@@ -4,13 +4,18 @@
 # the screen two seconds later.
 set -uo pipefail
 n=${1:-120} blank=0 invalid=0
-terms=(kopi kaos kemeja celana ponsel rice)
+terms=(ponsel kemeja celana)
 adb shell pm clear com.santekno.goshop >/dev/null
 adb shell am start -W -n com.santekno.goshop/.MainActivity >/dev/null
 sleep 12
 for i in $(seq 1 "$n"); do
 	term=${terms[$((i % ${#terms[@]}))]}
-	adb shell "am start -a android.intent.action.VIEW -d 'goshop:///?q=$term' com.santekno.goshop" >/dev/null 2>&1
+	# Another mix of capitals is another cache key, so every search goes to
+	# the API: the previous products show first and are replaced mid-fade.
+	query="$(python3 -c 'import sys
+t, k = sys.argv[1], int(sys.argv[2])
+print("".join(c.upper() if k >> j & 1 else c for j, c in enumerate(t)))' "$term" "$((i / ${#terms[@]}))")"
+	adb shell "am start -a android.intent.action.VIEW -d 'goshop:///?q=$query' com.santekno.goshop" >/dev/null 2>&1
 	sleep 2
 	ui="$(adb exec-out uiautomator dump /dev/tty 2>/dev/null)"
 	grep -q "Hasil pencarian" <<<"$ui" || {
