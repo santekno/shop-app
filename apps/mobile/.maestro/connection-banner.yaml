@@ -18,8 +18,10 @@ onFlowComplete:
 # "Kembali online" is shown for 3 seconds, then the bar goes away.
 - extendedWaitUntil:
     visible: "Kembali online. Memperbarui data…"
-    timeout: 30000
+    timeout: 60000
 - extendedWaitUntil:
     notVisible: "Kembali online.*"
-    timeout: 15000
+    # Maestro counts from the last interaction, which is airplane mode
+    # above: a slow network return eats most of it.
+    timeout: 90000
 - assertNotVisible: "Anda sedang offline.*"

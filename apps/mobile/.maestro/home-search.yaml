@@ -21,6 +21,8 @@ tags: [bab-14, home]
 - assertNotVisible: "Kaos Polos Hitam.*"
 # The clear button empties the field and the search at once.
 - tapOn: "Hapus pencarian"
+# The keyboard covers the list's heading.
+- hideKeyboard
 - extendedWaitUntil:
     visible: "Semua produk · Terbaru"
     timeout: 10000
