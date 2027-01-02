@@ -3,7 +3,7 @@
 # other by link (each mounts a new list) and counts the times no card is on
 # the screen two seconds later.
 set -uo pipefail
-n=${1:-120} blank=0
+n=${1:-120} blank=0 invalid=0
 terms=(kopi kaos kemeja celana ponsel rice)
 adb shell pm clear com.santekno.goshop >/dev/null
 adb shell am start -W -n com.santekno.goshop/.MainActivity >/dev/null
@@ -13,12 +13,24 @@ for i in $(seq 1 "$n"); do
 	adb shell "am start -a android.intent.action.VIEW -d 'goshop:///?q=$term' com.santekno.goshop" >/dev/null 2>&1
 	sleep 2
 	ui="$(adb exec-out uiautomator dump /dev/tty 2>/dev/null)"
-	grep -q "Hasil pencarian" <<<"$ui" || { echo "$i $term: not the search screen"; continue; }
+	grep -q "Hasil pencarian" <<<"$ui" || {
+		# Say what was there, and start over: such a round counts for nothing.
+		invalid=$((invalid + 1))
+		[ "$invalid" -gt 3 ] || { echo "$i $term: not the search screen: $(head -c 300 <<<"$ui")"; adb exec-out screencap -p >/tmp/invalid.png; python3 -c "
+import base64,io
+from PIL import Image
+im=Image.open('/tmp/invalid.png').convert('RGB'); im.thumbnail((420,900)); b=io.BytesIO(); im.save(b,'JPEG',quality=50)
+print('PICTURE invalid-$invalid'); print('SCREEN '+base64.b64encode(b.getvalue()).decode())"; }
+		adb shell am force-stop com.santekno.goshop
+		adb shell am start -W -n com.santekno.goshop/.MainActivity >/dev/null
+		sleep 8
+		continue
+	}
 	if ! grep -qiE "content-desc=\"[^\"]*$term[^\"]*, [^\"]*Rp" <<<"$ui"; then
 		sleep 5
 		ui="$(adb exec-out uiautomator dump /dev/tty 2>/dev/null)"
 		grep -qiE "content-desc=\"[^\"]*$term[^\"]*, [^\"]*Rp" <<<"$ui" || { blank=$((blank + 1)); echo "$i $term: BLANK"; }
 	fi
 done
-echo "$blank of $n searches stayed blank"
-[ "$blank" -eq 0 ]
+echo "$blank of $((n - invalid)) searches stayed blank ($invalid rounds did not count)"
+[ "$blank" -eq 0 ] && [ "$invalid" -lt $((n / 10)) ]
