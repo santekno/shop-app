@@ -10,7 +10,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { countRender } from "@/lib/perf";
-import { LIST_ITEM_ENTERING, PRESSED_SCALE } from "@/lib/motion";
+import { PRESSED_SCALE } from "@/lib/motion";
 import { ProductPhoto } from "./ProductPhoto";
 
 interface ProductCardProps {
@@ -75,11 +75,11 @@ export const ProductCard = memo(function ProductCard({
     // Pressable with a role is ONE accessible element, so a button inside
     // it would be invisible to TalkBack and VoiceOver. `grow` moved here
     // from the Pressable, which now fills this wrapper.
-    <Animated.View
-      entering={LIST_ITEM_ENTERING}
-      style={pressStyle}
-      className="grow"
-    >
+    //
+    // No `entering` fade here. The card had one, and on an emulator 17 of 69
+    // first searches showed an empty list: the rows were there, the cards
+    // stayed transparent. Without it, 0 of 41.
+    <Animated.View style={pressStyle} className="grow">
       <Pressable
         onPress={() => {
           onPress(product);

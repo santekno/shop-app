@@ -48,7 +48,10 @@ At `db4b5158` these ran and passed, each on its own: `make lint` (0 golangci-lin
 
 ## Deferred
 
-- **The eight Maestro flows (`apps/mobile/.maestro`) were never run.** There is no emulator in the gate; they were only checked statically. `make test-mobile-e2e` needs a running emulator or simulator.
+- **The eight Maestro flows did not run in the gate**, which had no emulator. They first ran on 2027-01-02, on an Android 14 emulator in GitHub Actions (x86_64, release build, against the Compose API), and now pass. iOS: the app builds and starts on a simulator; no flow has run there. What that run changed, after the verified SHA:
+  - the filter sheet's "Reset" and "Terapkan" were below the screen's edge at its first height (`FilterSheet.tsx`, one snap point now);
+  - a product card's `entering` fade could leave the card transparent: 17 of 69 first searches showed an empty list, 0 of 41 without the fade (`ProductCard.tsx`, `motion.ts`);
+  - the flows themselves: products off the right edge, half-page swipes, a heading under the keyboard, waits counted from the last touch.
 - **The iOS native build** is still open from Bab 13 (task 18.4) and Bab 14 adds native modules to it.
 - **The wishlist cannot be used from the app until Bab 15** (login). Verified by Go integration tests and `curl`, not on a device.
 - **`fetchWishlistSlugs`** pages the full wishlist (at most 3 requests of 100) only to get slugs; a slug-only endpoint is a later option.

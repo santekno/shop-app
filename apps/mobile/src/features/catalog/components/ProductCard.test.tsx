@@ -277,19 +277,14 @@ describe("ProductCard press feedback and entrance", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it("fades in when it first appears", async () => {
+  it("is there at once: no entering animation that could leave it transparent", async () => {
     await renderWithProviders(
       <ProductCard product={product("Jaket")} onPress={noop} />,
     );
 
-    const [animated] = screen.container.queryAll(
-      (n) =>
-        (n.props.entering as { name?: string } | undefined)?.name === "FadeIn",
-    );
-    expect(animated?.props.entering).toMatchObject({
-      durationMs: 220,
-      reduceMotionMode: "system",
-    });
+    expect(
+      screen.container.queryAll((n) => n.props.entering !== undefined),
+    ).toHaveLength(0);
   });
 
   it("carries a heart for the product, beside the card and not inside it", async () => {
