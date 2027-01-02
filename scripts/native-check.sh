@@ -70,7 +70,25 @@ biometrics() {
 }
 run biometrics biometrics
 
+# A crash at launch is rare and would hide behind a retry: open the app many
+# times on empty storage, and count.
+launches() {
+	local i died=0
+	adb logcat -b crash -c
+	for i in $(seq 1 "${LAUNCHES:-40}"); do
+		adb shell pm clear com.santekno.goshop >/dev/null
+		adb shell am start -W -n com.santekno.goshop/.MainActivity >/dev/null
+		sleep 5
+		adb shell pidof com.santekno.goshop >/dev/null || { died=$((died + 1)); echo "launch $i: the app is gone"; }
+	done
+	echo "$died of ${LAUNCHES:-40} launches died"
+	[ "$died" -eq 0 ]
+}
+run launches launches
+
 adb logcat -d >"$out/logcat.txt"
+echo "--- native crashes"
+adb logcat -b crash -d | cut -c1-260 | head -150
 echo "--- crashes and JavaScript errors"
 grep -E 'FATAL EXCEPTION|ReactNativeJS.*(Error|Warning)|AndroidRuntime: ' "$out/logcat.txt" | head -40
 
