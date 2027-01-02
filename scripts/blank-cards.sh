@@ -1,41 +1,29 @@
 #!/usr/bin/env bash
-# Looks for a list that is there but not drawn: opens one search after the
-# other by link (each mounts a new list) and counts the times no card is on
-# the screen two seconds later.
+# Looks for a list that is there but not drawn. Each round is a first launch
+# followed by a typed search, the moments at which the Maestro flows once
+# found a row of products missing: the cards mount while data still changes.
 set -uo pipefail
-n=${1:-120} blank=0 invalid=0
-terms=(ponsel kemeja celana)
-adb shell pm clear com.santekno.goshop >/dev/null
-adb shell am start -W -n com.santekno.goshop/.MainActivity >/dev/null
-sleep 12
+n=${1:-60} blank=0 invalid=0
+card='content-desc="Kopi Arabika Gayo 250 g, Rp'
+ui() { adb exec-out uiautomator dump /dev/tty 2>/dev/null; }
+# has <text>: on the screen now, or after another five seconds?
+has() { grep -q "$1" <<<"$(ui)" || { sleep 5; grep -q "$1" <<<"$(ui)"; }; }
 for i in $(seq 1 "$n"); do
-	term=${terms[$((i % ${#terms[@]}))]}
-	# Another mix of capitals is another cache key, so every search goes to
-	# the API: the previous products show first and are replaced mid-fade.
-	query="$(python3 -c 'import sys
-t, k = sys.argv[1], int(sys.argv[2])
-print("".join(c.upper() if k >> j & 1 else c for j, c in enumerate(t)))' "$term" "$((i / ${#terms[@]}))")"
-	adb shell "am start -a android.intent.action.VIEW -d 'goshop:///?q=$query' com.santekno.goshop" >/dev/null 2>&1
+	adb shell pm clear com.santekno.goshop >/dev/null
+	adb shell am start -W -n com.santekno.goshop/.MainActivity >/dev/null
+	sleep 3
+	has "Produk unggulan" || { invalid=$((invalid + 1)); echo "$i: no home screen"; continue; }
+	# A swipe along the featured row, as soon as it is there.
+	adb shell input swipe 400 1600 100 1600 150
+	has 'content-desc="\(Rice Cooker\|Ponsel Android\|Kaos Polos Hitam\)[^"]*Rp' || { blank=$((blank + 1)); echo "$i: BLANK featured row"; }
+	adb shell input tap 480 310
+	sleep 1
+	adb shell input text k
+	sleep 1
+	adb shell input text opi
 	sleep 2
-	ui="$(adb exec-out uiautomator dump /dev/tty 2>/dev/null)"
-	grep -q "Hasil pencarian" <<<"$ui" || {
-		# Say what was there, and start over: such a round counts for nothing.
-		invalid=$((invalid + 1))
-		[ "$invalid" -gt 3 ] || { echo "$i $term: not the search screen: $(head -c 300 <<<"$ui")"; adb exec-out screencap -p >/tmp/invalid.png; python3 -c "
-import base64,io
-from PIL import Image
-im=Image.open('/tmp/invalid.png').convert('RGB'); im.thumbnail((420,900)); b=io.BytesIO(); im.save(b,'JPEG',quality=50)
-print('PICTURE invalid-$invalid'); print('SCREEN '+base64.b64encode(b.getvalue()).decode())"; }
-		adb shell am force-stop com.santekno.goshop
-		adb shell am start -W -n com.santekno.goshop/.MainActivity >/dev/null
-		sleep 8
-		continue
-	}
-	if ! grep -qiE "content-desc=\"[^\"]*$term[^\"]*, [^\"]*Rp" <<<"$ui"; then
-		sleep 5
-		ui="$(adb exec-out uiautomator dump /dev/tty 2>/dev/null)"
-		grep -qiE "content-desc=\"[^\"]*$term[^\"]*, [^\"]*Rp" <<<"$ui" || { blank=$((blank + 1)); echo "$i $term: BLANK"; }
-	fi
+	has "Hasil pencarian" || { invalid=$((invalid + 1)); echo "$i: no search screen"; continue; }
+	has "$card" || { blank=$((blank + 1)); echo "$i: BLANK search"; }
 done
-echo "$blank of $((n - invalid)) searches stayed blank ($invalid rounds did not count)"
-[ "$blank" -eq 0 ] && [ "$invalid" -lt $((n / 10)) ]
+echo "$blank lists stayed blank in $n rounds ($invalid did not count)"
+[ "$blank" -eq 0 ] && [ "$invalid" -le $((n / 10)) ]
